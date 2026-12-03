@@ -10,6 +10,8 @@ import java.time.Instant;
 
 @Document(collection = "reviews")
 @CompoundIndex(name = "user_bar_unique", def = "{'userId': 1, 'barId': 1}", unique = true)
+// Las reseñas de un bar, de la más reciente a la más antigua: la ficha y la valoración media de cada listado.
+@CompoundIndex(name = "bar_created", def = "{'barId': 1, 'createdAt': -1}")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Review {
 

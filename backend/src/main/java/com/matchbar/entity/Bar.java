@@ -21,6 +21,8 @@ public class Bar {
     @Id
     private String id;
 
+    /** Dueño de la ficha. Único: cada usuario BAR tiene como mucho un bar, y se busca por él en cada petición del dueño. */
+    @Indexed(unique = true)
     private String userId;
 
     private String name;
@@ -52,6 +54,8 @@ public class Bar {
     @Builder.Default
     private List<String> menuFileIds = new ArrayList<>();
 
+    /** Indexado: los listados públicos y los del panel filtran y cuentan por estado. */
+    @Indexed
     @Builder.Default
     private Status status = Status.PENDING;
 
