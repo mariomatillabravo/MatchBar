@@ -10,12 +10,17 @@ Proyecto de fin de ciclo DAM — IES Tetuán de las Victorias (curso 2025/2026).
 
 ## Stack
 
-- **Backend**: Spring Boot 4.1 + Spring Data MongoDB + Spring Security 7 + JWT
-- **Base de datos**: H2 en memoria (perfil `dev`) / MySQL 8 (perfil `prod`)
-- **App móvil**: Kotlin + Jetpack Compose + Retrofit + DataStore + Maps Compose
+- **Backend**: Spring Boot 4.1 (Java 21) + Spring Data MongoDB + Spring Security 7 + JWT
+- **Base de datos**: MongoDB 7, con índice geoespacial `2dsphere` para buscar
+  bares cercanos y GridFS para fotos, cartas y licencias
+- **Servicios externos**: football-data.org (calendario de partidos) y Nominatim
+  de OpenStreetMap (direcciones → coordenadas)
+- **App móvil**: Kotlin + Jetpack Compose + Retrofit + kotlinx.serialization +
+  DataStore + Coil, con mapas de OpenStreetMap (osmdroid)
 - **Panel admin**: SPA estática (HTML+CSS+JS) servida desde el backend
-- **Build**: Maven (backend) + Gradle KTS (Android)
-- **Despliegue**: Docker + docker-compose
+- **Build**: Maven (backend) + Gradle KTS (Android), ambos con wrapper
+- **Despliegue**: Docker Compose (MongoDB + API), con proxy HTTPS opcional (Caddy)
+- **CI**: GitHub Actions (tests del backend y de Android, escaneo de secretos con gitleaks)
 
 ---
 
@@ -25,17 +30,17 @@ Proyecto de fin de ciclo DAM — IES Tetuán de las Victorias (curso 2025/2026).
 matchbar/
 ├── backend/                # API Spring Boot
 │   ├── src/main/java/com/matchbar/
-│   │   ├── config/         # SecurityConfig
+│   │   ├── config/         # Seguridad, Mongo, clientes externos, datos de prueba y primer admin
 │   │   ├── controller/     # Endpoints REST
 │   │   ├── dto/            # request/response (records)
-│   │   ├── entity/         # JPA entities
+│   │   ├── entity/         # Documentos de MongoDB
 │   │   ├── exception/      # ApiException + handler global
-│   │   ├── repository/     # Spring Data JPA
-│   │   ├── security/       # JWT filter, provider, principal
-│   │   └── service/        # Lógica de negocio
+│   │   ├── repository/     # Spring Data MongoDB
+│   │   ├── security/       # JWT, límites de peticiones y de intentos de login
+│   │   ├── service/        # Lógica de negocio
+│   │   └── util/
 │   ├── src/main/resources/
-│   │   ├── application.yml
-│   │   ├── data-dev.sql    # Datos de prueba (H2)
+│   │   ├── application.yml # + application-dev.yml
 │   │   └── static/admin.html
 │   ├── pom.xml
 │   └── Dockerfile
@@ -44,13 +49,17 @@ matchbar/
 │   │   ├── data/           # api / model / local
 │   │   ├── ui/
 │   │   │   ├── navigation/ # NavHost + rutas
-│   │   │   ├── screens/    # auth / matches / map / bars / favorites / profile / bar / admin
+│   │   │   ├── screens/    # auth / matches / map / bars / favorites / profile / settings / incidents / bar / admin
 │   │   │   ├── common/     # componentes reutilizables
 │   │   │   └── theme/
 │   │   └── util/
 │   ├── app/build.gradle.kts
 │   ├── build.gradle.kts
 │   └── settings.gradle.kts
+├── deploy/Caddyfile        # Proxy HTTPS opcional
+├── docker/mongo-init.js    # Usuario de la API en MongoDB (sin permisos de administrador)
+├── docs/                   # Plan de producción
+├── .env.example            # Plantilla de configuración y secretos
 ├── docker-compose.yml
 └── README.md
 ```
@@ -91,21 +100,29 @@ Todos tienen contraseña: **`password123`**. Se crean únicamente con
 
 ### Endpoints principales
 
-| Método | Endpoint                         | Rol     |
-|--------|----------------------------------|---------|
-| POST   | `/api/auth/register`             | público |
-| POST   | `/api/auth/login`                | público |
-| GET    | `/api/matches`                   | público |
-| GET    | `/api/bars/nearby?lat=&lng=`     | público |
-| GET    | `/api/bars/{id}`                 | público |
-| GET    | `/api/bars/{id}/reviews`         | público |
-| POST   | `/api/bars/{id}/reviews`         | USER    |
-| POST   | `/api/users/me/favorites/{barId}`| USER    |
-| GET    | `/api/bars/me`                   | BAR     |
-| POST   | `/api/bars/me`                   | BAR     |
-| POST   | `/api/matches/{id}/schedule`     | BAR     |
-| GET    | `/api/admin/bars/pending`        | ADMIN   |
-| PATCH  | `/api/admin/bars/{id}/approve`   | ADMIN   |
+Salvo los marcados como públicos, todos exigen sesión
+(`Authorization: Bearer <token>`); "con sesión" significa cualquier rol.
+
+| Método | Endpoint                          | Acceso     |
+|--------|-----------------------------------|------------|
+| POST   | `/api/auth/register`              | público    |
+| POST   | `/api/auth/login`                 | público    |
+| GET    | `/api/bars/images/{fileId}`       | público    |
+| GET    | `/api/matches`                    | con sesión |
+| GET    | `/api/bars/nearby?lat=&lng=`      | con sesión |
+| GET    | `/api/bars/{id}`                  | con sesión |
+| GET    | `/api/bars/{id}/reviews`          | con sesión |
+| POST   | `/api/incidents`                  | con sesión |
+| POST   | `/api/bars/{id}/reviews`          | USER       |
+| POST   | `/api/users/me/favorites/{barId}` | USER       |
+| GET    | `/api/bars/me`                    | BAR        |
+| POST   | `/api/bars/me`                    | BAR        |
+| POST   | `/api/bars/me/photos`             | BAR        |
+| POST   | `/api/matches/{id}/schedule`      | BAR        |
+| GET    | `/api/admin/bars/pending`         | ADMIN      |
+| PATCH  | `/api/admin/bars/{id}/approve`    | ADMIN      |
+
+Con el perfil `dev`, Swagger UI documenta todos los endpoints.
 
 ---
 
@@ -132,8 +149,10 @@ Todos tienen contraseña: **`password123`**. Se crean únicamente con
 
 ### Release firmada (para Google Play)
 
-1. Crea la clave de firma **una sola vez** y guárdala fuera del repositorio
-   (si se pierde, no podrás actualizar la app):
+1. Crea la clave de subida **una sola vez** y guárdala fuera del repositorio.
+   Con Play App Signing, obligatorio en las apps nuevas, Google guarda la
+   clave que firma la app que se instala y tú firmas cada subida con esta. Si la
+   pierdes o se filtra, puedes pedir que la restablezcan desde Play Console:
    ```bash
    keytool -genkeypair -v -keystore ~/matchbar-release.jks -alias matchbar \
            -keyalg RSA -keysize 4096 -validity 10000
@@ -171,19 +190,16 @@ las copias de seguridad del móvil (`allowBackup="false"`).
 
 Disponible en `http://localhost:8080/admin.html`.
 
-Inicia sesión con `admin@matchbar.com` / `password123` y verás el listado de
-bares pendientes con botones para aprobar o rechazar cada uno.
+Inicia sesión con `admin@matchbar.com` / `password123` (perfil `dev`). Desde
+ahí se validan los bares pendientes, tras revisar su licencia, se gestionan
+bares y usuarios y se atienden las incidencias que envían desde la app.
 
 ---
 
-## Próximos pasos sugeridos
+## Hoja de ruta
 
-- [ ] Subida real de imágenes (carta, fotos, documento de licencia).
-- [ ] Notificaciones push con Firebase Cloud Messaging.
-- [ ] Tests de integración del backend.
-- [ ] Tests de UI con Compose Testing.
-- [x] CI con GitHub Actions (backend, Android y escaneo de secretos con gitleaks).
-- [ ] Refresh tokens.
+El camino hasta la publicación en Google Play, con cada mejora pendiente y
+su estado, está en [docs/PLAN-PRODUCCION.md](docs/PLAN-PRODUCCION.md).
 
 ---
 

@@ -27,7 +27,7 @@ cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 cd backend && ./mvnw verify
 ```
 
-Use the wrappers (`backend/mvnw`, `android/gradlew`; `.cmd`/`.bat` on Windows) — they pin Maven 3.9.9 and Gradle 8.7 with checksums. Only JDK 21 is required locally.
+Use the wrappers (`backend/mvnw`, `android/gradlew`; `.cmd`/`.bat` on Windows) — they pin Maven 3.9.9 and Gradle 9.8.1 with checksums. Only JDK 21 is required locally.
 
 ### CI and secret scanning
 
@@ -72,7 +72,7 @@ Controller → Service → Repository → MongoDB
 - **Errors**: `GlobalExceptionHandler` maps exceptions to 4xx with the shared `ErrorResponses` JSON body; `JsonSecurityErrorHandler` returns 401 (missing/expired token) vs 403 (wrong role). Throw `ApiException` for business errors.
 - **Spring Boot 4 conventions**: JSON is Jackson 3 (`tools.jackson.databind.*`; annotations stay in `com.fasterxml.jackson.annotation`). Tests use `@MockitoBean` (not `@MockBean`) and `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`. Mongo connection is `spring.mongodb.uri` (not `spring.data.mongodb.uri`). `ConfigurationPropertiesTest` fails if any key in `application*.yml` was retired by Spring — run it after every Spring Boot upgrade.
 
-Key files: `SecurityConfig.java`, `AuthService.java` (JWT generation/validation), `BarService.java` (geospatial logic), `application.yml` (MongoDB URI, JWT secret, port).
+Key files: `SecurityConfig.java`, `JwtTokenProvider.java` (JWT generation/validation), `AuthService.java` (login/register), `BarService.java` (geospatial logic), `application.yml` (MongoDB URI, JWT secret, port).
 
 ### MongoDB Collections
 
@@ -98,8 +98,12 @@ Android calls the backend using these main endpoint groups:
 - `GET /api/bars/{id}`, `POST /api/bars/{id}/reviews`
 - `GET/POST /api/users/me/favorites`
 - `GET /api/admin/bars/pending`, `PATCH /api/admin/bars/{id}/approve`
-- `GET /api/bar/me` — bar owner's own bar data
+- `GET /api/bars/me` — bar owner's own bar data
 
 ## Navigation Routes (Android)
 
-`login`, `register`, `matches`, `map?matchId={id}`, `bar/{barId}`, `favorites`, `profile`, `my-bar`, `admin/pending`, `incidents`
+`login`, `register`, `matches`, `match/{matchId}`, `map?matchId={matchId}`, `map-all`, `bar/{barId}`, `favorites`, `profile`, `settings`, `incidents/create`, `my-bar`, `my-bar/matches`, `my-bar/reviews`, `admin/pending`
+
+## Roadmap
+
+The production plan lives in `docs/PLAN-PRODUCCION.md` (Spanish): read it before starting work. Each PR implements one numbered item on a `fase-N/N.M-slug` branch, with tests, and ticks that item's checkbox.
