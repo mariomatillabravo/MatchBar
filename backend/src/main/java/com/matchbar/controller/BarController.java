@@ -133,14 +133,15 @@ public class BarController {
 
     /**
      * Sirve una foto o una página de la carta de un bar. Público para que los
-     * clientes (Coil) puedan cargarla sin token; el resto de imágenes no se
-     * sirven aquí (ver BarService#isPublicBarImage).
+     * clientes (Coil) puedan cargarla sin token, y cacheable porque su
+     * contenido nunca cambia. El resto de imágenes no se sirven aquí (ver
+     * BarService#isPublicBarImage).
      */
     @GetMapping("/images/{fileId}")
     public ResponseEntity<InputStreamResource> image(@PathVariable String fileId) throws IOException {
         if (!barService.isPublicBarImage(fileId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Imagen no encontrada");
         }
-        return ImageResponses.of(imageService.load(fileId));
+        return ImageResponses.publicImage(imageService.load(fileId));
     }
 }
