@@ -22,10 +22,15 @@ fun absoluteUrl(path: String?): String? {
     return BuildConfig.API_BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
 }
 
-fun formatKickoff(iso: String): String = runCatching {
+/**
+ * Día y hora de inicio de un partido en la zona horaria del dispositivo, para
+ * que en Canarias o fuera de España se vea la hora local. En español, como el
+ * resto de la interfaz. Si [iso] no es un instante ISO-8601, se devuelve tal cual.
+ */
+fun formatKickoff(iso: String, zone: ZoneId = ZoneId.systemDefault()): String = runCatching {
     val instant = Instant.parse(iso)
     val formatter = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.forLanguageTag("es-ES"))
-        .withZone(ZoneId.of("Europe/Madrid"))
+        .withZone(zone)
     formatter.format(instant)
 }.getOrDefault(iso)
 
