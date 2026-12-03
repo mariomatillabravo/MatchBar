@@ -1,8 +1,11 @@
 package com.matchbar.service;
 
 import com.matchbar.dto.request.BarUpsertRequest;
+import com.matchbar.dto.response.BarResponse;
 import com.matchbar.entity.Bar;
+import com.matchbar.entity.Review;
 import com.matchbar.entity.User;
+import com.matchbar.exception.ApiException;
 import com.matchbar.repository.BarRepository;
 import com.matchbar.repository.BroadcastRepository;
 import com.matchbar.repository.FavoriteRepository;
@@ -18,12 +21,14 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
+import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -121,7 +126,46 @@ class BarServiceTest {
         verify(licenseDocService).delete("licencia1");
     }
 
+    @Test
+    void unBarPendienteNoSeVePorSuId() {
+        bar.setStatus(Bar.Status.PENDING);
+        when(barRepository.findById("b1")).thenReturn(Optional.of(bar));
+
+        ApiException ex = assertThrows(ApiException.class, () -> barService.getById("b1"));
+
+        assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
+    }
+
+    @Test
+    void unBarAprobadoSeVePorSuIdConSuValoracionMedia() {
+        bar.setStatus(Bar.Status.APPROVED);
+        when(barRepository.findById("b1")).thenReturn(Optional.of(bar));
+        when(reviewRepository.findByBarIdOrderByCreatedAtDesc("b1")).thenReturn(List.of(review(5, 4, 3)));
+
+        BarResponse response = barService.getById("b1");
+
+        assertEquals("b1", response.id());
+        assertEquals(4.0, response.averageRating());
+    }
+
+    @Test
+    void deVariosIdsSoloSeDevuelvenLosBaresAprobadosConSuValoracion() {
+        bar.setStatus(Bar.Status.APPROVED);
+        Bar pendiente = Bar.builder().id("b2").status(Bar.Status.PENDING).build();
+        when(barRepository.findAllById(List.of("b1", "b2"))).thenReturn(List.of(bar, pendiente));
+        when(reviewRepository.findByBarIdOrderByCreatedAtDesc("b1")).thenReturn(List.of(review(5, 4, 3)));
+
+        List<BarResponse> result = barService.findApprovedByIds(List.of("b1", "b2"));
+
+        assertEquals(List.of("b1"), result.stream().map(BarResponse::id).toList());
+        assertEquals(4.0, result.getFirst().averageRating());
+    }
+
     private void save(String name, String address, String description) {
         barService.createOrUpdateForUser("owner", new BarUpsertRequest(name, description, address, null));
+    }
+
+    private static Review review(int atmosphere, int food, int price) {
+        return Review.builder().ratingAtmosphere(atmosphere).ratingFood(food).ratingPrice(price).build();
     }
 }

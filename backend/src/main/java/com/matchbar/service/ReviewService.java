@@ -33,7 +33,8 @@ public class ReviewService {
         }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
-        if (!barRepository.existsById(barId)) {
+        // Un bar pendiente o rechazado no es visible para el público: tampoco se puede valorar.
+        if (!barRepository.existsByIdAndStatus(barId, Bar.Status.APPROVED)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado");
         }
         Review review = Review.builder()
