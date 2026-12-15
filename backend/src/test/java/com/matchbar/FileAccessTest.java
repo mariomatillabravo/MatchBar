@@ -28,6 +28,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Optional;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -77,6 +79,21 @@ class FileAccessTest {
     }
 
     @Test
+    void lasFotosDeUnBarSeGuardanEnCacheUnAnio() throws Exception {
+        // Sin esta cabecera, Spring Security envía "no-store" y la app vuelve a
+        // descargar cada foto en cada sesión.
+        when(barService.isPublicBarImage("foto-bar")).thenReturn(true);
+        GridFsResource jpeg = image("image/jpeg");
+        when(imageService.load("foto-bar")).thenReturn(jpeg);
+
+        mvc.perform(get("/api/bars/images/foto-bar"))
+                .andExpect(header().string("Cache-Control", allOf(
+                        containsString("public"),
+                        containsString("max-age=31536000"),
+                        containsString("immutable"))));
+    }
+
+    @Test
     void unaImagenQueNoEsDeUnBarNoSeSirvePorElEndpointPublico() throws Exception {
         when(barService.isPublicBarImage("foto-incidencia")).thenReturn(false);
 
@@ -100,7 +117,8 @@ class FileAccessTest {
 
         mvc.perform(get("/api/admin/incidents/i1/photos/f1").header("Authorization", adminToken))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType("image/png"));
+                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("Cache-Control", "no-store"));
     }
 
     @Test
