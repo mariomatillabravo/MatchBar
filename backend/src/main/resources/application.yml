@@ -66,8 +66,10 @@ matchbar:
   geocoding:
     # Nominatim (OpenStreetMap): geocodificación gratuita y sin API key.
     base-url: https://nominatim.openstreetmap.org/search
-    # Nominatim exige un User-Agent identificable (si no, devuelve 403).
-    user-agent: MatchBar/1.0 (https://github.com/titofp/matchbar)
+    # Su política de uso (https://operations.osmfoundation.org/policies/nominatim/)
+    # exige un User-Agent que identifique la aplicación (si no, responde 403) y
+    # como mucho 1 petición por segundo, que GeocodingService respeta.
+    user-agent: MatchBar/1.0 (+https://github.com/mariomatillabravo/MatchBar)
     # Sesga los resultados a un país (códigos ISO separados por coma). Vacío = mundial.
     country-codes: es
 
