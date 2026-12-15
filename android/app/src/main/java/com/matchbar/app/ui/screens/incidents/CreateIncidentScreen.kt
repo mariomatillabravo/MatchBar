@@ -45,6 +45,11 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
+// Los mismos límites que aplica el backend (IncidentService).
+private const val MAX_SUBJECT_LENGTH = 120
+private const val MAX_MESSAGE_LENGTH = 2000
+private const val MAX_PHOTOS = 5
+
 data class IncidentUiState(
     val subject: String = "",
     val message: String = "",
@@ -58,9 +63,10 @@ class IncidentViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(IncidentUiState())
     val state: StateFlow<IncidentUiState> = _state.asStateFlow()
 
-    fun onSubject(v: String) = _state.update { it.copy(subject = v, error = null) }
-    fun onMessage(v: String) = _state.update { it.copy(message = v, error = null) }
-    fun addPhotos(uris: List<Uri>) = _state.update { it.copy(photoUris = it.photoUris + uris) }
+    fun onSubject(v: String) = _state.update { it.copy(subject = v.take(MAX_SUBJECT_LENGTH), error = null) }
+    fun onMessage(v: String) = _state.update { it.copy(message = v.take(MAX_MESSAGE_LENGTH), error = null) }
+    fun addPhotos(uris: List<Uri>) =
+        _state.update { it.copy(photoUris = (it.photoUris + uris).distinct().take(MAX_PHOTOS)) }
     fun removePhoto(uri: Uri) = _state.update { it.copy(photoUris = it.photoUris - uri) }
 
     fun submit(context: Context) = viewModelScope.launch {
@@ -185,7 +191,7 @@ fun CreateIncidentScreen(
 
                         Spacer(Modifier.height(16.dp))
                         Text(
-                            "FOTOS (OPCIONAL)",
+                            "FOTOS (OPCIONAL, MÁXIMO $MAX_PHOTOS)",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -226,7 +232,8 @@ fun CreateIncidentScreen(
                         }
                         OutlinedButton(
                             onClick = { pickPhotos.launch("image/*") },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = state.photoUris.size < MAX_PHOTOS
                         ) {
                             Icon(Icons.Filled.AddAPhoto, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
