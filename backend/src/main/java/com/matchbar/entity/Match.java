@@ -27,6 +27,8 @@ public class Match {
     @DBRef
     private Team awayTeam;
 
+    /** Indexado: la lista de partidos filtra y ordena por la hora de inicio. */
+    @Indexed
     private Instant kickoffAt;
 
     private String status;
