@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -105,10 +106,28 @@ public class BarService {
         return barRepository.existsByImageFileId(fileId);
     }
 
+    /**
+     * Ficha pública de un bar. Solo existen para el público los bares
+     * aprobados; el dueño y el admin ven los suyos por /api/bars/me y
+     * /api/admin/bars/{id}.
+     */
     public BarResponse getById(String id) {
         Bar bar = barRepository.findById(id)
+                .filter(BarService::isApproved)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         return BarResponse.from(bar, null, computeAverage(bar.getId()));
+    }
+
+    /** Los bares aprobados de entre los indicados (p. ej. los favoritos de un usuario), con su valoración media. */
+    public List<BarResponse> findApprovedByIds(Collection<String> ids) {
+        return barRepository.findAllById(ids).stream()
+                .filter(BarService::isApproved)
+                .map(b -> BarResponse.from(b, null, computeAverage(b.getId())))
+                .toList();
+    }
+
+    private static boolean isApproved(Bar bar) {
+        return bar.getStatus() == Bar.Status.APPROVED;
     }
 
     public BarResponse getMine(String userId) {
