@@ -53,7 +53,7 @@ El punto 1.6 del plan lleva cada ViewModel a su fichero, añade repositorios ent
 
 ## Tests
 
-Apenas hay tests: el primero, `FormatKickoffTest`, llega con el punto 0.3. La CI ejecuta `testDebugUnitTest`. El punto 1.7 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y repositorios falsos.
+Solo hay un test, `FormatKickoffTest`. La CI ejecuta `testDebugUnitTest`. El punto 1.7 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y repositorios falsos.
 
 ## Cómo añadir una pantalla
 
