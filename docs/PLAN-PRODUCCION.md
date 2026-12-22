@@ -104,7 +104,7 @@ actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
 - [ ] **1.8 App: sesión sin pasar por el login** (S). `AppNavigation` no distingue «todavía no he leído la sesión» de «no hay sesión», así que monta el login durante un instante y reutiliza el mismo `NavController` para los dos grafos. Lo más probable es que la app se cierre al girar el móvil con la sesión iniciada: confirmarlo primero en un emulador. Un estado con tres casos (cargando, sin sesión, con sesión) y un `NavController` por grafo.
 - [ ] **1.9 App: del partido a los bares que lo emiten** (S). Es la función principal y hoy no se puede usar: `NearbyBarsScreen` existe, pero nadie llama a `Routes.map()` desde que el commit `27778ef` quitó el clic de los partidos. Recuperar `onMatchClick` en `MatchesScreen` y mostrar un mensaje claro cuando ningún bar cercano emite el partido.
 - [ ] **1.10 App: errores que no se escondan** (S). El aviso inferior llama a `clearMessages()`, que borra también el error de carga: la ficha del bar se queda en blanco sin botón de reintento, y a un dueño con la red caída se le dice «Aún no has creado tu ficha de bar». Separar el error de carga, que permanece con su botón de reintentar, de los avisos de un solo uso. En el mapa general, recargar al conceder el permiso de ubicación y no mezclar los partidos de dos bares si se pulsan seguidos.
-- [ ] **1.11 Fuera la administración de la app** (S). Al entrar con una cuenta ADMIN se abre «Bares pendientes», que falla siempre que hay alguno: `pendingBars()` espera campos que `PendingBarResponse` no envía, y además no enseña la licencia. `/admin.html` ya permite aprobar y rechazar viéndola. Quitar la pantalla con su ruta, su ViewModel y sus llamadas a la API; si entra un ADMIN, la app le indica que use el panel web.
+- [x] **1.11 Fuera la administración de la app** (S). Al entrar con una cuenta ADMIN se abre «Bares pendientes», que falla siempre que hay alguno: `pendingBars()` espera campos que `PendingBarResponse` no envía, y además no enseña la licencia. `/admin.html` ya permite aprobar y rechazar viéndola. Quitar la pantalla con su ruta, su ViewModel y sus llamadas a la API; si entra un ADMIN, la app le indica que use el panel web.
 
 **Hecho cuando:** cada arreglo del backend tiene un test que falla sin él, los de la app se han probado en un emulador, desde un partido se llega a los bares que lo emiten y `main` no admite cambios con la CI en rojo.
 
@@ -127,18 +127,18 @@ app se escriben antes de reorganizarla, para saber que sigue haciendo lo mismo.
   - La ruta de las imágenes y el paso de fotos y carta a URLs están triplicados (`BarResponse`, `listPending`, `toAdminResponse`): un solo sitio.
   - Una sola política de contraseñas: el registro exige 8 caracteres, la edición desde el panel 6 ([UserAdminUpdateRequest](../backend/src/main/java/com/matchbar/dto/request/UserAdminUpdateRequest.java)) y el admin inicial 12.
   - Fuera los nombres totalmente cualificados en mitad del código (`java.util.Map`, `org.springframework...GeoJsonPoint`), y el `Map<String, Long>` de estadísticas pasa a ser un record.
-- [ ] **2.5 Android: tests y Lint** (M). Solo hay un test, `FormatKickoffTest` (0.3). `MatchBarApi` es una interfaz y 9 de los 12 ViewModels solo dependen de ella, así que se pueden probar tal como están.
+- [ ] **2.5 Android: tests y Lint** (M). Solo hay dos tests, `FormatKickoffTest` (0.3) y `RoleTest` (1.11). `MatchBarApi` es una interfaz y 8 de los 11 ViewModels solo dependen de ella, así que se pueden probar tal como están.
   - `kotlinx-coroutines-test`, Turbine y tests que fijen lo que hacen hoy los ViewModels críticos (login y registro, partidos, mi bar). `SessionStore` necesita antes una interfaz.
   - MockWebServer con respuestas reales de la API, para comprobar que los modelos de la app las entienden: habría detectado el fallo de 1.11.
   - `lintDebug` en la CI con baseline, fallando solo por avisos nuevos.
 - [ ] **2.6 Android: base común** (L). Necesita 2.5.
-  - Siete ViewModels viven dentro del fichero de su pantalla (`AdminPendingScreen.kt`, `MyBarScreen.kt`...): cada uno a su fichero.
+  - Seis ViewModels viven dentro del fichero de su pantalla (`MyBarScreen.kt`, `ProfileScreen.kt`...): cada uno a su fichero.
   - Una capa de repositorios entre los ViewModels y Retrofit: los ViewModels dejan de conocer `MatchBarApi`.
-  - [GenericFactory](../android/app/src/main/java/com/matchbar/app/ui/common/GenericFactory.kt) (con un cast sin comprobar) y las 12 factorías de `AppNavigation` se sustituyen por un `AppContainer` y el DSL `viewModelFactory { initializer { ... } }` de lifecycle. Hilt no compensa todavía: añadiría KSP sobre un toolchain muy reciente (AGP 9 con Kotlin integrado) para una app de este tamaño.
+  - [GenericFactory](../android/app/src/main/java/com/matchbar/app/ui/common/GenericFactory.kt) (con un cast sin comprobar) y las 11 factorías de `AppNavigation` se sustituyen por un `AppContainer` y el DSL `viewModelFactory { initializer { ... } }` de lifecycle. Hilt no compensa todavía: añadiría KSP sobre un toolchain muy reciente (AGP 9 con Kotlin integrado) para una app de este tamaño.
   - `runCatching` alrededor de llamadas `suspend` (una treintena de usos) captura también `CancellationException`: salir de una pantalla a mitad de petición se trata como un error. Un helper que la relance, usado por los repositorios.
   - Una sola clase para subir imágenes en lugar de tres copias de `partFromUri`, que leen el fichero entero en el hilo principal: leer fuera de él y reducir la foto antes de enviarla.
   - Una sola clase para la ubicación, que hoy se pide desde dos ViewModels.
-  - `collectAsStateWithLifecycle()` en lugar de los 16 `collectAsState()`.
+  - `collectAsStateWithLifecycle()` en lugar de los 15 `collectAsState()`.
   - Los textos pasan a `strings.xml`, que hoy solo contiene `app_name`, en cada pantalla que se toque a partir de aquí.
 - [ ] **2.7 Panel de administración mantenible y con CSP** (M). [admin.html](../backend/src/main/resources/static/admin.html) son 1410 líneas con CSS y JS en línea, 25 `onclick` en línea y el token en `localStorage`.
   - Separar `admin.css` y `admin.js`.

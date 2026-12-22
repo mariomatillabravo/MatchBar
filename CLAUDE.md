@@ -97,12 +97,13 @@ Android calls the backend using these main endpoint groups:
 - `GET /api/bars/nearby?lat=&lng=` — geospatial query
 - `GET /api/bars/{id}`, `POST /api/bars/{id}/reviews`
 - `GET/POST /api/users/me/favorites`
-- `GET /api/admin/bars/pending`, `PATCH /api/admin/bars/{id}/approve`
 - `GET /api/bars/me` — bar owner's own bar data
 
 ## Navigation Routes (Android)
 
-`login`, `register`, `matches`, `match/{matchId}`, `map?matchId={matchId}`, `map-all`, `bar/{barId}`, `favorites`, `profile`, `settings`, `incidents/create`, `my-bar`, `my-bar/matches`, `my-bar/reviews`, `admin/pending`
+`login`, `register`, `matches`, `match/{matchId}`, `map?matchId={matchId}`, `map-all`, `bar/{barId}`, `favorites`, `profile`, `settings`, `incidents/create`, `my-bar`, `my-bar/matches`, `my-bar/reviews`
+
+There is no ADMIN screen: the app's `Role` only has `USER` and `BAR`, and an ADMIN who logs in is told to use `/admin.html`.
 
 ## Roadmap
 

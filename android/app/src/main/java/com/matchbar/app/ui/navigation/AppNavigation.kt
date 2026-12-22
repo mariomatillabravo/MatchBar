@@ -28,8 +28,6 @@ import com.matchbar.app.data.local.ThemeMode
 import com.matchbar.app.data.model.Role
 import com.matchbar.app.ui.common.GenericFactory
 import com.matchbar.app.ui.screens.settings.SettingsScreen
-import com.matchbar.app.ui.screens.admin.AdminPendingScreen
-import com.matchbar.app.ui.screens.admin.AdminViewModel
 import com.matchbar.app.ui.screens.auth.AuthViewModel
 import com.matchbar.app.ui.screens.auth.LoginScreen
 import com.matchbar.app.ui.screens.auth.RegisterScreen
@@ -78,7 +76,6 @@ fun AppNavigation(app: MatchBarApp) {
     val myBarFactory = remember { GenericFactory { MyBarViewModel(app.api) } }
     val barMatchesFactory = remember { GenericFactory { BarMatchesViewModel(app.api) } }
     val barReviewsFactory = remember { GenericFactory { BarReviewsViewModel(app.api) } }
-    val adminFactory = remember { GenericFactory { AdminViewModel(app.api) } }
     val profileFactory = remember { GenericFactory { ProfileViewModel(app.api) } }
     val incidentFactory = remember { GenericFactory { IncidentViewModel(app.api) } }
 
@@ -96,7 +93,6 @@ fun AppNavigation(app: MatchBarApp) {
     val startDest = when (session.role) {
         Role.USER -> Routes.MAP_ALL
         Role.BAR -> Routes.MY_BAR
-        Role.ADMIN -> Routes.ADMIN_PENDING
     }
 
     Scaffold(
@@ -108,7 +104,6 @@ fun AppNavigation(app: MatchBarApp) {
             when (session.role) {
                 Role.USER -> UserBottomBar(navController)
                 Role.BAR -> BarBottomBar(navController)
-                else -> {}
             }
         }
     ) { padding ->
@@ -189,14 +184,6 @@ fun AppNavigation(app: MatchBarApp) {
                 )
             }
 
-            // ----- ADMIN -----
-            composable(Routes.ADMIN_PENDING) {
-                AdminPendingScreen(
-                    vmFactory = adminFactory,
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) }
-                )
-            }
-
             // ----- Ajustes (todos los roles) -----
             composable(Routes.SETTINGS) {
                 SettingsScreen(
@@ -205,10 +192,7 @@ fun AppNavigation(app: MatchBarApp) {
                     onThemeChange = { mode -> scope.launch { app.sessionStore.setThemeMode(mode) } },
                     onLogout = logout,
                     onBack = { navController.popBackStack() },
-                    // Bares y usuarios pueden crear incidencias; el admin no.
-                    onCreateIncident = if (session.role != Role.ADMIN) {
-                        { navController.navigate(Routes.INCIDENT_CREATE) }
-                    } else null
+                    onCreateIncident = { navController.navigate(Routes.INCIDENT_CREATE) }
                 )
             }
 

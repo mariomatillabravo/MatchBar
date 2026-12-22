@@ -81,7 +81,14 @@ class AuthViewModel(
         _state.update { it.copy(loading = true, error = null) }
         runCatching { api.login(LoginRequest(s.email.trim(), s.password)) }
             .onSuccess { res ->
-                sessionStore.save(res.token, res.userId, res.email, res.name, res.role)
+                val role = Role.fromName(res.role)
+                if (role == null) {
+                    _state.update {
+                        it.copy(loading = false, error = "Las cuentas de administración solo se usan en el panel web")
+                    }
+                    return@onSuccess
+                }
+                sessionStore.save(res.token, res.userId, res.email, res.name, role)
                 _state.update { it.copy(loading = false, success = true) }
             }
             .onFailure { e ->
@@ -121,7 +128,7 @@ class AuthViewModel(
             }
             res
         }.onSuccess { res ->
-            sessionStore.save(res.token, res.userId, res.email, res.name, res.role)
+            sessionStore.save(res.token, res.userId, res.email, res.name, s.role)
             _state.update { it.copy(loading = false, success = true) }
         }.onFailure { e ->
             _state.update { it.copy(loading = false, error = e.userMessage()) }

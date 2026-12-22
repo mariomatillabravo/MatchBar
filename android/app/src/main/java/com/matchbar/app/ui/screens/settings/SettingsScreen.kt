@@ -33,7 +33,7 @@ fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onLogout: () -> Unit,
     onBack: () -> Unit,
-    onCreateIncident: (() -> Unit)? = null
+    onCreateIncident: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -121,36 +121,34 @@ fun SettingsScreen(
                 }
             }
 
-            onCreateIncident?.let { createIncident ->
-                Spacer(Modifier.height(24.dp))
-                SectionLabel("SOPORTE")
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = createIncident)
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Filled.ReportProblem, null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Crear incidencia", style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                "Comunica un problema o sugerencia",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("SOPORTE")
+            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onCreateIncident)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.ReportProblem, null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Crear incidencia", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Comunica un problema o sugerencia",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

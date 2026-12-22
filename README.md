@@ -49,7 +49,7 @@ matchbar/
 │   │   ├── data/           # api / model / local
 │   │   ├── ui/
 │   │   │   ├── navigation/ # NavHost + rutas
-│   │   │   ├── screens/    # auth / matches / map / bars / favorites / profile / settings / incidents / bar / admin
+│   │   │   ├── screens/    # auth / matches / map / bars / favorites / profile / settings / incidents / bar
 │   │   │   ├── common/     # componentes reutilizables
 │   │   │   └── theme/
 │   │   └── util/
@@ -182,7 +182,9 @@ las copias de seguridad del móvil (`allowBackup="false"`).
 4. Pulsa un bar → ves la ficha, las valoraciones y puedes marcarlo favorito.
 5. Cierra sesión y entra como `rincon@test.com` para ver la pantalla de bar
    con su ficha editable.
-6. Entra como `admin@matchbar.com` para ver y aprobar bares pendientes.
+
+Para aprobar bares pendientes se usa el panel web; la app no admite cuentas de
+administración.
 
 ---
 
