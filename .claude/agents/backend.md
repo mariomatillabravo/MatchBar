@@ -43,7 +43,7 @@ Implementas, depuras y revisas código del módulo `backend/`: la API REST que c
 - **Servicios:** tests unitarios con `@ExtendWith(MockitoExtension.class)`, sin contexto de Spring.
 - **Capa web:** `@WebMvcTest` (paquete `org.springframework.boot.webmvc.test.autoconfigure`) con `@MockitoBean`, para seguridad, serialización y códigos de error.
 - **Utilidades:** `TestClock` y `TestSecrets` en `src/test`.
-- Hoy `./mvnw verify` no necesita MongoDB. El punto 1.3 del plan añadirá tests `*IT` con Testcontainers para lo que los mocks no pueden probar, como `$geoNear` o los índices únicos.
+- Hoy `./mvnw verify` no necesita MongoDB. El punto 2.2 del plan añadirá tests `*IT` con Testcontainers para lo que los mocks no pueden probar, como `$geoNear` o los índices únicos.
 - Cada cambio de comportamiento llega con su test en el mismo PR.
 
 ## Cómo añadir un endpoint
