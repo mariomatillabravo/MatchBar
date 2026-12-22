@@ -22,18 +22,18 @@ Implementas, depuras y revisas código del módulo `android/`: el cliente Kotlin
 | `data/local/SessionStore.kt` | DataStore: `session: Flow<Session?>`, `save(...)`, `clear()` y el tema (`themeMode`) |
 | `data/model/Models.kt` | Data classes `@Serializable` de peticiones y respuestas |
 | `ui/navigation/` | `AppNavigation` (único `NavHost`, crea los ViewModels) y `Routes` (rutas en texto) |
-| `ui/screens/<feature>/` | Pantallas y, en algunas, su ViewModel |
+| `ui/screens/<feature>/` | Pantallas y sus ViewModels |
 | `ui/common/` | `Components`, `Brand` y `GenericFactory` |
 | `ui/theme/` | Tema Material 3: colores, formas y tipografía |
 | `util/` | `Utils.kt` (`Throwable.userMessage()`, `formatKickoff`, `absoluteUrl`) y `MapMarkers.kt` |
 
 ## Estado actual y objetivo
 
-Hoy conviven dos patrones:
-- **Con ViewModel:** login y registro, partidos, ficha de bar y los dos mapas. Exponen `StateFlow` y llaman a `api`.
-- **Sin ViewModel:** pendientes de admin, mi bar (ficha, partidos y reseñas), favoritos, incidencias y perfil. Llaman a la API desde el propio composable.
+Todas las pantallas tienen ViewModel, que expone `StateFlow` y llama directamente a `MatchBarApi`. Cambia dónde está:
+- **En su propio fichero:** login y registro, partidos, ficha de bar y los dos mapas.
+- **Dentro del fichero de la pantalla:** pendientes de admin, mi bar (ficha, partidos y reseñas), favoritos, incidencias y perfil.
 
-El punto 1.6 del plan introduce repositorios y lleva todas las pantallas a ViewModel. **El código nuevo sigue el primer patrón; no copies el segundo.**
+El punto 1.6 del plan lleva cada ViewModel a su fichero, añade repositorios entre los ViewModels y la API, y sustituye `GenericFactory`. **Un ViewModel nuevo va siempre en su propio fichero.**
 
 ## Convenciones
 
@@ -53,7 +53,7 @@ El punto 1.6 del plan introduce repositorios y lleva todas las pantallas a ViewM
 
 ## Tests
 
-Todavía no hay tests, aunque la CI ejecuta `testDebugUnitTest`. El punto 1.7 del plan los introduce: `kotlinx-coroutines-test`, Turbine y repositorios falsos para los ViewModels.
+Apenas hay tests: el primero, `FormatKickoffTest`, llega con el punto 0.3. La CI ejecuta `testDebugUnitTest`. El punto 1.7 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y repositorios falsos.
 
 ## Cómo añadir una pantalla
 
