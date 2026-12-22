@@ -134,7 +134,7 @@ public class AdminController {
     @GetMapping("/incidents/{id}/photos/{fileId}")
     public ResponseEntity<InputStreamResource> incidentPhoto(@PathVariable String id,
                                                              @PathVariable String fileId) throws IOException {
-        return ImageResponses.of(incidentService.loadPhoto(id, fileId));
+        return ImageResponses.privateImage(incidentService.loadPhoto(id, fileId));
     }
 
     @PatchMapping("/incidents/{id}/resolve")
