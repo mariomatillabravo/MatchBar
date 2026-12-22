@@ -3,6 +3,7 @@ package com.matchbar.entity;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document(collection = "broadcasts")
@@ -15,5 +16,7 @@ public class Broadcast {
 
     private String barId;
 
+    /** Indexado: los bares que emiten un partido (/api/bars/nearby?matchId=). El índice único empieza por barId y no sirve para esta búsqueda. */
+    @Indexed
     private String matchId;
 }
