@@ -20,6 +20,12 @@ import java.util.List;
 @RequiredArgsConstructor
 public class IncidentService {
 
+    // Límites que también aplica la app (IncidentViewModel). Sin ellos, el
+    // tamaño máximo de una petición multipart (20 MB) admitiría un texto enorme.
+    static final int MAX_SUBJECT_LENGTH = 120;
+    static final int MAX_MESSAGE_LENGTH = 2000;
+    static final int MAX_PHOTOS = 5;
+
     private final IncidentRepository incidentRepository;
     private final UserRepository userRepository;
     private final ImageService imageService;
@@ -31,16 +37,30 @@ public class IncidentService {
         if (message == null || message.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "La descripción es obligatoria");
         }
+        String cleanSubject = subject.trim();
+        String cleanMessage = message.trim();
+        if (cleanSubject.length() > MAX_SUBJECT_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "El asunto no puede superar los " + MAX_SUBJECT_LENGTH + " caracteres");
+        }
+        if (cleanMessage.length() > MAX_MESSAGE_LENGTH) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "La descripción no puede superar los " + MAX_MESSAGE_LENGTH + " caracteres");
+        }
+        List<MultipartFile> attached = photos == null ? List.of()
+                : photos.stream().filter(p -> p != null && !p.isEmpty()).toList();
+        if (attached.size() > MAX_PHOTOS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Puedes adjuntar como máximo " + MAX_PHOTOS + " fotos");
+        }
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
+        // Solo se guardan las fotos cuando todo lo demás es válido: así un
+        // rechazo no deja ficheros huérfanos en GridFS.
         List<String> photoIds = new ArrayList<>();
-        if (photos != null) {
-            for (MultipartFile photo : photos) {
-                if (photo != null && !photo.isEmpty()) {
-                    photoIds.add(imageService.store(photo));
-                }
-            }
+        for (MultipartFile photo : attached) {
+            photoIds.add(imageService.store(photo));
         }
 
         Incident incident = Incident.builder()
@@ -48,8 +68,8 @@ public class IncidentService {
                 .senderName(user.getName())
                 .senderEmail(user.getEmail())
                 .senderType(user.getRole())
-                .subject(subject.trim())
-                .message(message.trim())
+                .subject(cleanSubject)
+                .message(cleanMessage)
                 .photoFileIds(photoIds)
                 .build();
         return IncidentResponse.from(incidentRepository.save(incident));
