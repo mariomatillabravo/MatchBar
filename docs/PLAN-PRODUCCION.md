@@ -104,7 +104,7 @@ actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
 - [ ] **1.8 App: sesión sin pasar por el login** (S). `AppNavigation` no distingue «todavía no he leído la sesión» de «no hay sesión», así que monta el login durante un instante y reutiliza el mismo `NavController` para los dos grafos. Lo más probable es que la app se cierre al girar el móvil con la sesión iniciada: confirmarlo primero en un emulador. Un estado con tres casos (cargando, sin sesión, con sesión) y un `NavController` por grafo.
 - [ ] **1.9 App: del partido a los bares que lo emiten** (S). Es la función principal y hoy no se puede usar: `NearbyBarsScreen` existe, pero nadie llama a `Routes.map()` desde que el commit `27778ef` quitó el clic de los partidos. Recuperar `onMatchClick` en `MatchesScreen` y mostrar un mensaje claro cuando ningún bar cercano emite el partido.
 - [ ] **1.10 App: errores que no se escondan** (S). El aviso inferior llama a `clearMessages()`, que borra también el error de carga: la ficha del bar se queda en blanco sin botón de reintento, y a un dueño con la red caída se le dice «Aún no has creado tu ficha de bar». Separar el error de carga, que permanece con su botón de reintentar, de los avisos de un solo uso. En el mapa general, recargar al conceder el permiso de ubicación y no mezclar los partidos de dos bares si se pulsan seguidos.
-- [ ] **1.11 Administración en la app** (S, pendiente de decisión). Al entrar en la app con una cuenta ADMIN se abre «Bares pendientes», que falla siempre que hay alguno: `pendingBars()` espera campos que `PendingBarResponse` no envía. Recomendado: quitar esa pantalla y que la app indique que la administración se hace en `/admin.html`, que ya permite aprobar y rechazar viendo la licencia. Si se mantiene, corregir el modelo y mostrar la licencia antes de aprobar.
+- [ ] **1.11 Fuera la administración de la app** (S). Al entrar con una cuenta ADMIN se abre «Bares pendientes», que falla siempre que hay alguno: `pendingBars()` espera campos que `PendingBarResponse` no envía, y además no enseña la licencia. `/admin.html` ya permite aprobar y rechazar viéndola. Quitar la pantalla con su ruta, su ViewModel y sus llamadas a la API; si entra un ADMIN, la app le indica que use el panel web.
 
 **Hecho cuando:** cada arreglo del backend tiene un test que falla sin él, los de la app se han probado en un emulador, desde un partido se llega a los bares que lo emiten y `main` no admite cambios con la CI en rojo.
 
@@ -194,7 +194,7 @@ de los datos, las mismas consultas se escriben dos veces.
 - [ ] **4.1 Borrados en cascada atómicos** (M). `BarService.deleteWithDependents` borra en varias operaciones independientes. `MongoTransactionManager` y `@Transactional`, y los ficheros se borran solo después de confirmar la transacción. Atlas ya es un replica set, pero el MongoDB de `docker-compose.yml` no: convertirlo en uno de un solo nodo, que con autenticación necesita además un `keyFile`. Necesita 2.2.
 - [ ] **4.2 Ediciones simultáneas que no se pisen** (S). `setStatus`, `createOrUpdateForUser` y la subida de fotos leen el bar y lo guardan entero: si el admin aprueba mientras el dueño edita, o se suben dos fotos a la vez, uno de los cambios se pierde. Escribir solo los campos que cambian (`$set`, `$push`), y `@Version` con un 409 claro para la edición de la ficha.
 - [ ] **4.3 Valoración media guardada en el bar** (M). `BarService.computeAverage` carga todas las reseñas de cada bar de cada listado: un mapa con 500 bares son 500 consultas. Guardar `ratingSum` y `reviewCount` en `Bar`, actualizados con `$inc` al crear o borrar una reseña, y una migración que los rellene. De paso permite ordenar por valoración. Necesita 3.2 y 4.2: sin ellas, guardar el bar entero pisaría el `$inc`.
-- [ ] **4.4 Partidos sin `@DBRef`** (M). Cada partido carga su competición y sus dos equipos con tres consultas aparte ([Match](../backend/src/main/java/com/matchbar/entity/Match.java)): listar 100 partidos son 300 consultas extra. Como esos datos llegan de la sincronización, guardar dentro del partido una copia de la competición y de los equipos (id y nombre; los escudos, según la decisión pendiente) y migrar los existentes. Necesita 3.2 y 3.3.
+- [ ] **4.4 Partidos sin `@DBRef`** (M). Cada partido carga su competición y sus dos equipos con tres consultas aparte ([Match](../backend/src/main/java/com/matchbar/entity/Match.java)): listar 100 partidos son 300 consultas extra. Como esos datos llegan de la sincronización, guardar dentro del partido una copia de la competición y de los equipos (id y nombre) y migrar los existentes. Los escudos no se copian y se deja de guardar su dirección: la app no los muestra. Necesita 3.2 y 3.3.
 - [ ] **4.5 Almacenamiento de ficheros detrás de una interfaz** (S). `ImageService` y `LicenseDocService` repiten el mismo código sobre GridFS. Una interfaz `FileStorage` (guardar, leer, borrar) con la implementación GridFS actual prepara el paso al almacenamiento de objetos sin tocar los servicios.
 
 **Hecho cuando:** el mapa, la lista de partidos y la ficha de un bar hacen siempre el mismo número de consultas, haya los bares, reseñas o partidos que haya, y los cambios de esquema se aplican solos y una sola vez.
@@ -309,13 +309,13 @@ por nombre, etc.
 |---|---|---|---|
 | Mapa | MapLibre Native con OpenFreeMap, en lugar de osmdroid y openstreetmap.org | 22/12/2026 | 5.5 |
 | Del partido a los bares | Se recupera el acceso | 22/12/2026 | 1.9 |
+| Administración | Solo en el panel web; se quita de la app | 22/12/2026 | 1.11 |
+| Escudos de los equipos | De momento no se muestran, solo los nombres: usarlos exige permiso de sus titulares | 22/12/2026 | 4.4 |
 
 ### Pendientes
 
 | Decisión | Recomendación | Puntos afectados |
 |---|---|---|
-| Administración en la app | Quitarla: el panel web ya la cubre | 1.11 |
-| Escudos de los equipos | No mostrarlos. Hoy la app no los enseña, aunque el backend guarda su dirección; usarlos exige permiso de sus titulares | 4.4 |
 | Uso de football-data.org | Preguntarles por escrito si el plan gratuito vale para una app pública: en 2015 decían que solo para uso no comercial, y sus condiciones actuales no lo aclaran | 3.3 |
 | Licencia del repositorio | Decidir si el código es abierto (p. ej. MIT) o si se reservan los derechos: el repo es público y hoy no dice nada | 1.2 |
 | Alojamiento | VPS (API + Caddy) y MongoDB Atlas en un plan de pago | 3.1 |
