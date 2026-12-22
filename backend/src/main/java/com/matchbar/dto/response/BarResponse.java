@@ -20,10 +20,6 @@ public record BarResponse(
 ) {
     private static final String IMG_PATH = "/api/bars/images/";
 
-    public static BarResponse from(Bar b) {
-        return from(b, null, null);
-    }
-
     public static BarResponse from(Bar b, Double distance, Double avgRating) {
         List<String> photos = (b.getPhotoFileIds() == null) ? List.of()
                 : b.getPhotoFileIds().stream().map(id -> IMG_PATH + id).toList();
