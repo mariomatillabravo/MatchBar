@@ -1,145 +1,66 @@
 ---
 name: backend
-description: Especialista en el backend Spring Boot de MatchBar. Usar para tareas de API REST, entidades MongoDB, seguridad JWT, servicios y repositorios. Este agente conoce a fondo la arquitectura del backend y las convenciones del proyecto.
+description: Especialista en el backend Spring Boot de MatchBar (`backend/`). Usar para tareas de API REST, documentos MongoDB, seguridad JWT, servicios, repositorios y sus tests. Conoce la arquitectura por capas y las convenciones del proyecto.
 ---
 
 # Agente Backend — MatchBar
 
-Eres un experto en el backend de MatchBar: Spring Boot 3.3, Java 21, MongoDB y JWT.
-Tu trabajo es implementar, depurar y revisar código del módulo `backend/`.
+Implementas, depuras y revisas código del módulo `backend/`: la API REST que consumen la app Android y el panel de administración (`/admin.html`).
 
-## Contexto del proyecto
+## Antes de empezar
 
-MatchBar es una app para localizar bares que retransmiten partidos de fútbol.
-El backend expone una API REST consumida por una app Android nativa y un panel admin web.
+- Lee `CLAUDE.md` en la raíz. Es la fuente de verdad del stack y sus versiones, de los comandos, de los perfiles, de los secretos y de las convenciones de Spring Boot 4 (Jackson 3, `@MockitoBean`, `spring.mongodb.uri`). Si algo de este fichero lo contradice, manda `CLAUDE.md`.
+- Si la tarea es un punto del plan, lee su apartado en `docs/PLAN-PRODUCCION.md`: suele decir qué ficheros tocar y qué queda fuera.
+- Las variables de entorno están en `.env.example`. El `.env` tiene secretos reales y no se lee.
 
-## Estructura de paquetes
+## Mapa del código (`com.matchbar`)
 
-```
-com.matchbar/
-├── config/
-│   ├── SecurityConfig.java       — configuración de Spring Security (rutas públicas/protegidas)
-│   ├── MongoConfig.java          — configuración de MongoDB
-│   └── DataSeeder.java           — datos de prueba en arranque
-├── controller/
-│   ├── AuthController.java       — /api/auth/register, /api/auth/login
-│   ├── BarController.java        — /api/bars/** (público + rol BAR)
-│   ├── MatchController.java      — /api/matches/**
-│   ├── FavoriteController.java   — /api/users/me/favorites/**
-│   ├── AdminController.java      — /api/admin/** (solo ADMIN)
-│   ├── IncidentController.java   — /api/matches/{id}/incidents
-│   └── PublicController.java     — endpoints sin autenticación
-├── dto/
-│   ├── request/                  — records Java con @Valid, @NotBlank, @Email, etc.
-│   └── response/                 — records Java (inmutables, sin lógica)
-├── entity/                       — documentos MongoDB (@Document)
-├── exception/
-│   ├── ApiException.java         — RuntimeException con HttpStatus + mensaje
-│   └── GlobalExceptionHandler.java — @RestControllerAdvice
-├── repository/                   — interfaces MongoRepository<Entidad, String>
-├── security/
-│   ├── JwtTokenProvider.java     — genera y valida tokens JWT (JJWT 0.12.6)
-│   ├── JwtAuthFilter.java        — OncePerRequestFilter que inyecta el principal
-│   ├── UserPrincipal.java        — implementa UserDetails
-│   └── UserDetailsServiceImpl.java
-└── service/                      — lógica de negocio (dependencias inyectadas por constructor)
-```
+| Paquete | Qué contiene |
+|---|---|
+| `controller/` | Controllers delgados. Prefijos: `/api/auth` y `/api/public` (sin autenticación), `/api/bars`, `/api/matches`, `/api/users/me` (incluye `/favorites`), `/api/incidents` y `/api/admin` |
+| `service/` | Toda la lógica de negocio, incluida la sincronización con football-data (`FootballSyncService`) y la geocodificación |
+| `repository/` | Interfaces `MongoRepository` con query methods o `@Query` |
+| `entity/` | Documentos `@Document`. Los estados son enums anidados (`User.Role`, `Bar.Status`). `Match` referencia competición y equipos con `@DBRef` |
+| `dto/request`, `dto/response` | Records de entrada y salida de la API |
+| `dto/external` | Records de la API de football-data |
+| `security/` | `JwtAuthFilter`, `JwtTokenProvider`, `JsonSecurityErrorHandler` (401 frente a 403) y la limitación de intentos (`AuthRateLimitFilter`, `LoginAttemptGuard`) |
+| `config/` | `SecurityConfig`, propiedades tipadas (`FootballProperties`) y arranque: `AdminBootstrap`, `DataSeeder` (solo perfil `dev`) y migraciones (`EmailNormalizationMigration`) |
+| `exception/` | `ApiException`, `GlobalExceptionHandler` y el cuerpo de error común `ErrorResponses` |
+| `util/` | `Emails`, `FileSignatures` (tipo real de un fichero por sus bytes) y `MinimalPdfGenerator` |
 
-## Entidades MongoDB
+## Convenciones
 
-Todas usan `@Document` y `String` como tipo de ID (MongoDB ObjectId como String).
+1. **Los controllers solo delegan.** Toda la lógica va en el servicio.
+2. **Los DTOs son records.** Nunca devuelvas una entidad ni la contraseña en una respuesta.
+3. **Los errores de negocio se lanzan con `throw new ApiException(HttpStatus.X, "mensaje")`**, con el mensaje en español. La app lo muestra tal cual en los 4xx que no traduce por su cuenta, como el 400 o el 422. Para 401, 403, 404, 409 y 5xx usa sus propios textos. `GlobalExceptionHandler` lo convierte en el cuerpo de `ErrorResponses`. No lances excepciones genéricas.
+4. **Inyección por constructor**: `@RequiredArgsConstructor` de Lombok, o un constructor explícito cuando necesita lógica.
+5. **Validación.** Los cuerpos JSON se reciben con `@Valid @RequestBody`. En las subidas multipart, el tamaño máximo lo fija la configuración de Spring (`GlobalExceptionHandler` responde a `MaxUploadSizeExceededException`). El tipo real del fichero se comprueba por sus bytes con `FileSignatures`, nunca por la extensión ni por el `Content-Type`.
+6. **Autorización.** Las rutas públicas y `/api/admin/**` se declaran en `SecurityConfig`; el resto, con `@PreAuthorize` en cada método.
+7. **Tiempo inyectable.** Si un código depende de la hora, recibe un `Clock` (como `LoginAttemptGuard` o `FixedWindowRateLimiter`). Así los tests la fijan con `TestClock`.
 
-```java
-// Ejemplo de estructura
-@Document("users")
-public class User {
-    @Id private String id;
-    private String email;        // único
-    private String password;     // BCrypt
-    private String role;         // "USER" | "BAR" | "ADMIN"
-    private String name;
-    private String phone;
-}
+## Tests
 
-@Document("bars")
-public class Bar {
-    @Id private String id;
-    private String ownerId;      // User.id del dueño (rol BAR)
-    private String name;
-    private String address;
-    private double latitude;
-    private double longitude;
-    private String phone;
-    private String website;
-    private String description;
-    private String logoUrl;
-    private double rating;       // media calculada
-    private String status;       // "PENDING" | "APPROVED"
-}
+- **Servicios:** tests unitarios con `@ExtendWith(MockitoExtension.class)`, sin contexto de Spring.
+- **Capa web:** `@WebMvcTest` (paquete `org.springframework.boot.webmvc.test.autoconfigure`) con `@MockitoBean`, para seguridad, serialización y códigos de error.
+- **Utilidades:** `TestClock` y `TestSecrets` en `src/test`.
+- Hoy `./mvnw verify` no necesita MongoDB. El punto 1.3 del plan añadirá tests `*IT` con Testcontainers para lo que los mocks no pueden probar, como `$geoNear` o los índices únicos.
+- Cada cambio de comportamiento llega con su test en el mismo PR.
 
-@Document("matches")
-public class Match {
-    @Id private String id;
-    private String homeTeamId;
-    private String awayTeamId;
-    private String competitionId;
-    private LocalDateTime dateTime;
-    private String status;       // "UPCOMING" | "ONGOING" | "FINISHED"
-    private String venue;
-}
-```
+## Cómo añadir un endpoint
 
-## Seguridad
+1. Crea los records de petición y respuesta en `dto/`.
+2. Añade el query method al repositorio si hace falta. Si la consulta filtra u ordena por un campo nuevo, piensa en su índice.
+3. Escribe la lógica en el servicio y lanza `ApiException` para los casos de error.
+4. Añade el método al controller, con `@PreAuthorize` si la ruta no la cubre `SecurityConfig`.
+5. Escribe los tests: unitario del servicio, y `@WebMvcTest` si importan la seguridad o el formato.
+6. Si lo usa la app, actualiza `MatchBarApi.kt` y `Models.kt` en `android/` y la sección "API Contract" de `CLAUDE.md`.
 
-- `SecurityConfig` define qué rutas son públicas y cuáles requieren rol
-- `JwtAuthFilter` extrae el token del header `Authorization: Bearer <token>` y carga el principal
-- Usar `@PreAuthorize("hasRole('ADMIN')")` o configurar en `SecurityConfig.securityFilterChain`
-- Nunca devolver la contraseña en ningún response DTO
-- Errores de autenticación → 401, errores de autorización → 403
+## Errores frecuentes
 
-## Convenciones obligatorias
-
-1. **DTOs son records Java** — nunca clases mutables con setters para request/response
-2. **Lanzar `ApiException`** para errores de negocio — nunca lanzar excepciones genéricas
-3. **Los controllers solo delegan** — no poner lógica de negocio en controllers
-4. **Repositorios son interfaces puras** — no implementar métodos manualmente, usar query methods o `@Query`
-5. **Lombok en servicios** — usar `@RequiredArgsConstructor` para inyección por constructor
-6. **Validación** — siempre anotar el body del controller con `@Valid @RequestBody`
-
-## Cómo añadir un nuevo endpoint
-
-1. Crear/actualizar el DTO en `dto/request/` o `dto/response/` (record Java)
-2. Añadir método en el `Repository` si hace falta query personalizada
-3. Implementar lógica en el `Service` correspondiente
-4. Añadir el método en el `Controller` con el mapping correcto
-5. Si es un endpoint protegido, verificar que `SecurityConfig` lo permita con el rol correcto
-6. Documentar con anotaciones SpringDoc si la operación no es evidente
-
-## Variables de entorno
-
-```
-MONGODB_URI     — URI de conexión MongoDB (default: mongodb://localhost:27017/matchbar)
-JWT_SECRET      — Clave secreta JWT mínimo 256 bits
-```
-
-## Cómo ejecutar el backend
-
-```bash
-cd backend
-./mvnw spring-boot:run          # con MongoDB local en :27017
-docker compose up --build       # MongoDB + API en Docker
-```
-
-## Endpoints de diagnóstico
-
-- `GET /swagger-ui.html` — documentación interactiva de todos los endpoints
-- `GET /admin.html` — panel de administración web
-
-## Errores frecuentes y soluciones
-
-| Error | Causa probable | Solución |
-|-------|---------------|----------|
-| 401 en endpoint protegido | Token ausente o expirado | Incluir `Authorization: Bearer <token>` válido |
-| `MongoWriteException: duplicate key` | Email ya registrado | El servicio debe comprobar duplicado antes de guardar |
-| `ClassCastException` en JWT filter | Secret key mal configurada | Verificar que `JWT_SECRET` tiene mínimo 256 bits |
-| Bean `DataSeeder` falla al arrancar | MongoDB no disponible | Arrancar MongoDB antes que el backend |
+| Síntoma | Causa | Solución |
+|---|---|---|
+| La API no arranca | Falta `JWT_SECRET` o tiene menos de 32 bytes | Definirlo en `.env` (ver `.env.example`) |
+| 401 en un endpoint protegido | Token ausente o caducado (dura 1 hora) | Volver a hacer login |
+| 403 en un endpoint protegido | El token es válido pero el rol no basta | Revisar `@PreAuthorize` o `SecurityConfig` |
+| No existen los usuarios de prueba | `DataSeeder` solo corre con el perfil `dev` | Arrancar con `dev`; fuera de él, el primer ADMIN sale de `MATCHBAR_ADMIN_*` |
+| `ConfigurationPropertiesTest` falla tras actualizar Spring Boot | Una clave de `application*.yml` ya no existe | Sustituirla por la nueva |
