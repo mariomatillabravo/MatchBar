@@ -33,7 +33,7 @@ Todas las pantallas tienen ViewModel, que expone `StateFlow` y llama directament
 - **En su propio fichero:** login y registro, partidos, ficha de bar y los dos mapas.
 - **Dentro del fichero de la pantalla:** pendientes de admin, mi bar (ficha, partidos y reseñas), favoritos, incidencias y perfil.
 
-El punto 1.6 del plan lleva cada ViewModel a su fichero, añade repositorios entre los ViewModels y la API, y sustituye `GenericFactory`. **Un ViewModel nuevo va siempre en su propio fichero.**
+El punto 2.6 del plan lleva cada ViewModel a su fichero, añade repositorios entre los ViewModels y la API, y sustituye `GenericFactory`. **Un ViewModel nuevo va siempre en su propio fichero.**
 
 ## Convenciones
 
@@ -49,11 +49,11 @@ El punto 1.6 del plan lleva cada ViewModel a su fichero, añade repositorios ent
 
 - Mapas con **osmdroid** (OpenStreetMap, sin API key). `OsmMap.kt` crea el `MapView` atado al ciclo de vida con `rememberMapViewWithLifecycle()`, y `MatchBarApp` fija el user-agent que exige osmdroid.
 - La ubicación sale de `play-services-location` en los ViewModels de mapa.
-- Pendiente en el plan: proveedor de tiles autorizado con atribución (5.5) y pedir el permiso en contexto (5.6).
+- Pendiente en el plan: cambiar osmdroid por MapLibre con OpenFreeMap y atribución visible (5.5), y pedir el permiso en contexto (5.6).
 
 ## Tests
 
-Solo hay un test, `FormatKickoffTest`. La CI ejecuta `testDebugUnitTest`. El punto 1.7 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y repositorios falsos.
+Solo hay un test, `FormatKickoffTest`. La CI ejecuta `testDebugUnitTest`. El punto 2.5 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y MockWebServer.
 
 ## Cómo añadir una pantalla
 
@@ -69,6 +69,6 @@ Solo hay un test, `FormatKickoffTest`. La CI ejecuta `testDebugUnitTest`. El pun
 |---|---|---|
 | `CLEARTEXT communication not permitted` | HTTP solo se permite en debug, por `src/debug/res/xml/network_security_config.xml` | En un dispositivo físico, añadir su IP a ese fichero (ver `CLAUDE.md`) |
 | `Connection refused` | El backend no está arrancado, o la URL es incorrecta | Emulador: `10.0.2.2:8080`. Dispositivo físico: IP de la LAN y `API_BIND=0.0.0.0` |
-| Todo falla con "sesión expirada" | El token dura 1 hora y la app no lo renueva (punto 3.3 del plan) | Cerrar sesión y volver a entrar |
+| Todo falla con "sesión expirada" | El token dura 1 hora y la app no lo renueva (punto 5.3 del plan) | Cerrar sesión y volver a entrar |
 | `MissingFieldException` | El backend omite un campo que en `Models.kt` no es nullable | Hacerlo nullable o darle un valor por defecto |
 | `preReleaseBuild` falla | Falta `-Pmatchbar.releaseApiUrl=https://...` | Pasar la propiedad (ver `CLAUDE.md`) |

@@ -22,8 +22,8 @@ Implementas el punto **$ARGUMENTS** de `docs/PLAN-PRODUCCION.md`: un punto, una 
   - El punto ya está marcado (`- [x]`).
   - El punto no existe. Di cuáles quedan pendientes en esa fase.
   - Es una decisión, o depende de una de "Decisiones pendientes" que aún no se ha tomado. Plantea las opciones con tu recomendación; ahí no hay código que escribir.
-  - Nombra otro punto que sigue sin marcar (por ejemplo, el 1.7 usa los repositorios del 1.6). Pregunta si se sigue de todos modos.
-- Si una fase anterior tiene puntos sin marcar, menciónalo, pero no bloquea: el plan permite avanzar las fases 1 y 2 a la vez.
+  - Nombra otro punto que sigue sin marcar (por ejemplo, el 2.6 necesita los tests del 2.5). Pregunta si se sigue de todos modos.
+- Si una fase anterior tiene puntos sin marcar, menciónalo, pero no bloquea: el plan permite avanzar las fases 2 y 3 a la vez.
 
 ## 3. Crear la rama
 
@@ -34,7 +34,7 @@ Implementas el punto **$ARGUMENTS** de `docs/PLAN-PRODUCCION.md`: un punto, una 
 ## 4. Plan corto y OK del usuario
 
 Antes de tocar código:
-- Lee `CLAUDE.md`, las convenciones de `.claude/agents/backend.md` o `.claude/agents/android.md` según el módulo, y el código que cita el punto. Sus enlaces llevan a un fichero y una línea: comprueba que siguen siendo correctos, porque el código ha podido cambiar desde que se escribió el plan.
+- Lee `CLAUDE.md`, las convenciones de `.claude/agents/backend.md` o `.claude/agents/android.md` según el módulo, y el código que cita el punto. El plan cita ficheros, clases y métodos: comprueba que siguen siendo correctos, porque el código ha podido cambiar desde que se escribió el plan.
 - Presenta en pocas líneas:
   - qué cambia y por qué, con los ficheros que vas a tocar;
   - qué tests añades y qué comprueba cada uno;
@@ -66,7 +66,7 @@ Antes de tocar código:
 
 - Marca la casilla del punto (de `- [ ]` a `- [x]`) en el mismo commit que el cambio. No toques las demás.
 - Si el cambio deja desfasado algo de `CLAUDE.md` (comandos, convenciones o la sección "API Contract") o de `.claude/agents/`, actualízalo en el mismo PR.
-- Si el punto es de la fase 2 o posterior, recuerda en el resumen que no queda cerrado hasta que funcione en staging.
+- Si el punto es posterior al 3.10, recuerda en el resumen que no queda cerrado hasta que funcione en staging.
 
 ## 8. Revisión y commit
 
