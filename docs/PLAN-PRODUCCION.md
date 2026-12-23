@@ -101,12 +101,14 @@ actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
   - `LoginAttemptGuard` cuenta los fallos solo por email: cualquiera que sepa el email del admin puede dejarlo fuera. Contar por email e IP, con un umbral más alto para el email en conjunto.
   - Una contraseña de más de 72 bytes hace fallar a BCrypt y devuelve un 500. Validar los bytes y responder 400.
   - Un usuario puede enviar incidencias sin límite: poner una cuota diaria.
-- [ ] **1.8 App: sesión sin pasar por el login** (S). `AppNavigation` no distingue «todavía no he leído la sesión» de «no hay sesión», así que monta el login durante un instante y reutiliza el mismo `NavController` para los dos grafos. Lo más probable es que la app se cierre al girar el móvil con la sesión iniciada: confirmarlo primero en un emulador. Un estado con tres casos (cargando, sin sesión, con sesión) y un `NavController` por grafo.
+- [ ] **1.8 App: sesión sin pasar por el login** (S). `AppNavigation` no distingue «todavía no he leído la sesión» de «no hay sesión», así que monta el login durante un instante y reutiliza el mismo `NavController` para los dos grafos. Por eso la app se cierra al girar el móvil con la sesión iniciada, en cualquier pantalla (confirmado el 23/12/2026 con Android 12): al recrearse, intenta restaurar la pantalla en la que estaba dentro del grafo del login, que no la contiene (`IllegalStateException: Restoring the Navigation back stack failed`).
+  - Un estado con tres casos (cargando, sin sesión, con sesión) y un `NavController` por grafo.
+  - Probar en un móvil el giro, el cambio de tema del sistema y la vuelta a la app después de que Android la cierre en segundo plano: debe seguir en la misma pantalla.
 - [ ] **1.9 App: del partido a los bares que lo emiten** (S). Es la función principal y hoy no se puede usar: `NearbyBarsScreen` existe, pero nadie llama a `Routes.map()` desde que el commit `27778ef` quitó el clic de los partidos. Recuperar `onMatchClick` en `MatchesScreen` y mostrar un mensaje claro cuando ningún bar cercano emite el partido.
 - [ ] **1.10 App: errores que no se escondan** (S). El aviso inferior llama a `clearMessages()`, que borra también el error de carga: la ficha del bar se queda en blanco sin botón de reintento, y a un dueño con la red caída se le dice «Aún no has creado tu ficha de bar». Separar el error de carga, que permanece con su botón de reintentar, de los avisos de un solo uso. En el mapa general, recargar al conceder el permiso de ubicación y no mezclar los partidos de dos bares si se pulsan seguidos.
 - [x] **1.11 Fuera la administración de la app** (S). Al entrar con una cuenta ADMIN se abre «Bares pendientes», que falla siempre que hay alguno: `pendingBars()` espera campos que `PendingBarResponse` no envía, y además no enseña la licencia. `/admin.html` ya permite aprobar y rechazar viéndola. Quitar la pantalla con su ruta, su ViewModel y sus llamadas a la API; si entra un ADMIN, la app le indica que use el panel web.
 
-**Hecho cuando:** cada arreglo del backend tiene un test que falla sin él, los de la app se han probado en un emulador, desde un partido se llega a los bares que lo emiten y `main` no admite cambios con la CI en rojo.
+**Hecho cuando:** cada arreglo del backend tiene un test que falla sin él, los de la app se han probado en un móvil o en un emulador, desde un partido se llega a los bares que lo emiten y `main` no admite cambios con la CI en rojo.
 
 ---
 
@@ -222,6 +224,8 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
 - [ ] **5.5 Mapa con MapLibre y OpenFreeMap** 🚩 (M). osmdroid está archivado desde noviembre de 2024, y la app descarga los mapas de los servidores de openstreetmap.org sin la atribución visible que exige su política de uso. Los planes gratuitos de MapTiler y Stadia no sirven para una app publicada.
   - Librería: MapLibre Native dentro de un `AndroidView`, detrás de un composable propio para que las pantallas no dependan de ella. `maplibre-compose` sigue en beta.
   - Mapas: OpenFreeMap, gratis también para uso comercial y sin clave, pero sin garantía de servicio. La dirección del estilo llega en `app-config` (5.1), así que se puede cambiar de proveedor sin publicar una versión nueva.
+  - Aspecto limpio, parecido al de Google Maps o Apple Maps: partir de un estilo de OpenFreeMap (Liberty o Bright en claro, Dark en oscuro), quitar lo que distrae de los bares (carreteras secundarias, otros negocios) y que siga el tema de la app. Comparar dos o tres en el móvil antes de elegir. Un estilo retocado hay que alojarlo: es un fichero JSON.
+  - Mapa general a pantalla completa, sin la cabecera «Mapa de bares», con los iconos de la barra de estado legibles encima del mapa.
   - Atribución visible en los dos mapas.
   - Alcance: cinco ficheros Kotlin (`OsmMap`, `MapMarkers`, `AllBarsMapScreen`, `NearbyBarsScreen` y `MatchBarApp`), el manifiesto y Gradle.
   - Necesita 5.1.
@@ -237,6 +241,7 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
 - [ ] **5.8 Reseñas paginadas y moderadas** 🚩 (M). Las reseñas son contenido generado por usuarios: Google exige poder denunciar y bloquear contenido y usuarios desde la app y actuar sobre ellos. Hoy nadie puede borrar una reseña, ni su autor ni el admin.
   - "Denunciar" y "Bloquear usuario" en la app, y una cola de denuncias en el panel.
   - Ocultar y borrar reseñas desde el panel, suspender cuentas (`enabled`) y que el autor edite o borre la suya.
+  - El formulario empieza sin estrellas marcadas y no deja enviar hasta elegir las tres notas. Hoy vienen puestas (4, 4 y 3), y quien no las toca publica una nota que no ha elegido.
   - Paginación por cursor, con el total a partir de `reviewCount`: la app cuenta hoy las que recibe.
   - Necesita 4.3 y 5.3.
 
@@ -260,7 +265,12 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Tres capturas en un plegable, además de las de móvil.
   - Repasar la app con TalkBack y con letra grande: descripciones de los iconos, contraste y tamaño de los botones.
   - `targetSdk` 37 antes de agosto de 2027.
-- [ ] **6.6 Ficha de Play y acceso para los revisores** 🚩 (S). Icono, capturas, gráfico destacado, descripción, cuestionario de clasificación de contenido y público objetivo. Una cuenta de demostración por cada rol visible en la app, que funcione siempre y sin códigos por email, con instrucciones en inglés: sin ella, Google no puede revisar la app.
+- [ ] **6.6 Retoques visuales** (S). Detalles vistos en la primera prueba en un móvil (23/12/2026), antes de hacer las capturas de 6.7.
+  - Login: el teclado tapa «Entrar» y su tecla ✓ no envía el formulario. Que lo envíe, también en el registro.
+  - Cuenta y Ajustes enseñan el rol interno (`USER`): mostrar «Usuario» o «Bar».
+  - La liga española aparece como «Primera Division», sin tilde, tal como llega de football-data.org.
+  - «Añadir partidos»: los botones «Añadir» y «Eliminar» llegan hasta los bordes de la tarjeta.
+- [ ] **6.7 Ficha de Play y acceso para los revisores** 🚩 (S). Icono, capturas, gráfico destacado, descripción, cuestionario de clasificación de contenido y público objetivo. Una cuenta de demostración por cada rol visible en la app, que funcione siempre y sin códigos por email, con instrucciones en inglés: sin ella, Google no puede revisar la app.
 
 **Hecho cuando:** un revisor de Google puede crear una cuenta, borrarla, denunciar una reseña y un bar, y leer la política de privacidad sin salir de la app.
 
