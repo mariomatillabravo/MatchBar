@@ -23,7 +23,4 @@ object Routes {
     const val MY_BAR = "my-bar"
     const val MY_BAR_MATCHES = "my-bar/matches"
     const val MY_BAR_REVIEWS = "my-bar/reviews"
-
-    // Admin
-    const val ADMIN_PENDING = "admin/pending"
 }

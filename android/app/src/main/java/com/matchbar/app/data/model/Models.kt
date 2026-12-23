@@ -2,7 +2,15 @@ package com.matchbar.app.data.model
 
 import kotlinx.serialization.Serializable
 
-enum class Role { USER, BAR, ADMIN }
+/** Roles que se usan en la app. ADMIN no está: trabaja solo en el panel web. */
+enum class Role {
+    USER, BAR;
+
+    companion object {
+        /** El rol con ese nombre, o null si no se usa en la app (por ejemplo, "ADMIN"). */
+        fun fromName(name: String?): Role? = entries.find { it.name == name }
+    }
+}
 
 @Serializable
 data class LoginRequest(val email: String, val password: String)
@@ -21,7 +29,8 @@ data class AuthResponse(
     val userId: String,
     val email: String,
     val name: String,
-    val role: Role
+    /** Nombre del rol en la API. Puede ser uno que la app no usa: ver [Role.fromName]. */
+    val role: String
 )
 
 @Serializable

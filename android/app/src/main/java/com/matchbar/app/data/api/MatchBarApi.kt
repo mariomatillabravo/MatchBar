@@ -113,14 +113,4 @@ interface MatchBarApi {
 
     @DELETE("api/users/me/favorites/{barId}")
     suspend fun removeFavorite(@Path("barId") barId: String)
-
-    // ----- Admin -----
-    @GET("api/admin/bars/pending")
-    suspend fun pendingBars(): List<Bar>
-
-    @PATCH("api/admin/bars/{id}/approve")
-    suspend fun approveBar(@Path("id") id: String): Bar
-
-    @PATCH("api/admin/bars/{id}/reject")
-    suspend fun rejectBar(@Path("id") id: String): Bar
 }

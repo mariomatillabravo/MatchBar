@@ -43,7 +43,7 @@ class SessionStore(private val context: Context) {
 
     val session: Flow<Session?> = context.dataStore.data.map { prefs ->
         val token = prefs[KEY_TOKEN] ?: return@map null
-        val role = prefs[KEY_ROLE]?.let { runCatching { Role.valueOf(it) }.getOrNull() } ?: return@map null
+        val role = Role.fromName(prefs[KEY_ROLE]) ?: return@map null
         Session(
             token = token,
             userId = prefs[KEY_USER_ID].orEmpty(),

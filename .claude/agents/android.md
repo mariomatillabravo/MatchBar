@@ -31,7 +31,7 @@ Implementas, depuras y revisas código del módulo `android/`: el cliente Kotlin
 
 Todas las pantallas tienen ViewModel, que expone `StateFlow` y llama directamente a `MatchBarApi`. Cambia dónde está:
 - **En su propio fichero:** login y registro, partidos, ficha de bar y los dos mapas.
-- **Dentro del fichero de la pantalla:** pendientes de admin, mi bar (ficha, partidos y reseñas), favoritos, incidencias y perfil.
+- **Dentro del fichero de la pantalla:** mi bar (ficha, partidos y reseñas), favoritos, incidencias y perfil.
 
 El punto 2.6 del plan lleva cada ViewModel a su fichero, añade repositorios entre los ViewModels y la API, y sustituye `GenericFactory`. **Un ViewModel nuevo va siempre en su propio fichero.**
 
@@ -53,7 +53,7 @@ El punto 2.6 del plan lleva cada ViewModel a su fichero, añade repositorios ent
 
 ## Tests
 
-Solo hay un test, `FormatKickoffTest`. La CI ejecuta `testDebugUnitTest`. El punto 2.5 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y MockWebServer.
+Solo hay dos tests, `FormatKickoffTest` y `RoleTest`. La CI ejecuta `testDebugUnitTest`. El punto 2.5 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y MockWebServer.
 
 ## Cómo añadir una pantalla
 
