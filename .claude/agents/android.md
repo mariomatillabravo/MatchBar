@@ -67,8 +67,8 @@ Solo hay dos tests, `FormatKickoffTest` y `RoleTest`. La CI ejecuta `testDebugUn
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `CLEARTEXT communication not permitted` | HTTP solo se permite en debug, por `src/debug/res/xml/network_security_config.xml` | En un dispositivo físico, añadir su IP a ese fichero (ver `CLAUDE.md`) |
-| `Connection refused` | El backend no está arrancado, o la URL es incorrecta | Emulador: `10.0.2.2:8080`. Dispositivo físico: IP de la LAN y `API_BIND=0.0.0.0` |
+| `CLEARTEXT communication not permitted` | HTTP solo se permite en debug, por `src/debug/res/xml/network_security_config.xml` | En un móvil, usar `adb reverse` y `localhost`, que ya está permitido (ver `CLAUDE.md`) |
+| `Connection refused` | El backend no está arrancado, o la URL es incorrecta | Emulador: `10.0.2.2:8080`. Móvil: repetir `adb reverse` y compilar con `-Pmatchbar.debugApiUrl=http://localhost:8080/` |
 | Todo falla con "sesión expirada" | El token dura 1 hora y la app no lo renueva (punto 5.3 del plan) | Cerrar sesión y volver a entrar |
 | `MissingFieldException` | El backend omite un campo que en `Models.kt` no es nullable | Hacerlo nullable o darle un valor por defecto |
 | `preReleaseBuild` falla | Falta `-Pmatchbar.releaseApiUrl=https://...` | Pasar la propiedad (ver `CLAUDE.md`) |

@@ -4,6 +4,7 @@
     <domain-config cleartextTrafficPermitted="true">
         <!-- localhost del PC desde el emulador -->
         <domain includeSubdomains="true">10.0.2.2</domain>
-        <!-- añade tu IP local si pruebas en dispositivo físico -->
+        <!-- localhost del PC desde un móvil conectado con adb reverse -->
+        <domain includeSubdomains="false">localhost</domain>
     </domain-config>
 </network-security-config>

@@ -55,8 +55,8 @@ Tests del backend (no necesitan MongoDB): `./mvnw verify`.
 ## App Android
 
 - **Debug**: apunta a `http://10.0.2.2:8080/` (el localhost del PC visto desde el emulador).
-  Para un móvil físico: `API_BIND=0.0.0.0` en `.env`, tu IP en `app/build.gradle.kts`
-  (bloque `debug`) y en `app/src/debug/res/xml/network_security_config.xml`.
+  Para un móvil conectado por USB: `adb reverse tcp:8080 tcp:8080` y
+  `./gradlew installDebug -Pmatchbar.debugApiUrl=http://localhost:8080/`.
 - **Release**: exige una URL HTTPS:
   `./gradlew assembleRelease -Pmatchbar.releaseApiUrl=https://api.tudominio.com/`
 

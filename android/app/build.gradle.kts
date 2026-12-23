@@ -9,6 +9,13 @@ plugins {
 // (o define matchbar.releaseApiUrl en ~/.gradle/gradle.properties).
 val releaseApiUrl: String = providers.gradleProperty("matchbar.releaseApiUrl").orNull ?: ""
 
+// URL de la API para las builds debug. 10.0.2.2 es el localhost del PC visto
+// desde el emulador. Para un móvil conectado con adb (ver README):
+//   adb reverse tcp:8080 tcp:8080
+//   ./gradlew installDebug -Pmatchbar.debugApiUrl=http://localhost:8080/
+val debugApiUrl: String =
+    providers.gradleProperty("matchbar.debugApiUrl").orNull ?: "http://10.0.2.2:8080/"
+
 /** Valor de ~/.gradle/gradle.properties (-P) o, si no, de una variable de entorno (CI). */
 fun secret(property: String, env: String): String? =
     providers.gradleProperty(property).orElse(providers.environmentVariable(env)).orNull
@@ -46,10 +53,7 @@ android {
 
     buildTypes {
         debug {
-            // 10.0.2.2 = localhost del PC desde el emulador Android. Para un móvil
-            // físico, pon aquí la IP de tu PC y añádela también a
-            // src/debug/res/xml/network_security_config.xml.
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiUrl\"")
         }
         release {
             buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")

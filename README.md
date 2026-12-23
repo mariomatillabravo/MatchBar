@@ -141,10 +141,14 @@ Con el perfil `dev`, Swagger UI documenta todos los endpoints.
 2. Abre la carpeta `android/` con Android Studio.
 3. **Importante**: en debug la URL de la API es `http://10.0.2.2:8080/`,
    que es la dirección de `localhost` del PC anfitrión vista desde el emulador.
-   - Si pruebas en un dispositivo físico, cambia `API_BASE_URL` del bloque `debug`
-     en `app/build.gradle.kts` por la IP de tu PC (p. ej. `http://192.168.1.50:8080/`),
-     añádela a `app/src/debug/res/xml/network_security_config.xml` y pon
-     `API_BIND=0.0.0.0` en `.env`.
+   - Para probar en un móvil, actívale la depuración por USB, conéctalo y ejecuta
+     desde `android/` (`adb` está en `platform-tools`, dentro del SDK):
+     ```bash
+     adb reverse tcp:8080 tcp:8080
+     ./gradlew installDebug -Pmatchbar.debugApiUrl=http://localhost:8080/
+     ```
+     `adb reverse` lleva el puerto 8080 del móvil al del PC, así que el backend no
+     se expone a la red local. Hay que repetirlo cada vez que se reconecta el móvil.
 4. Pulsa **Run**. Los mapas usan OpenStreetMap (osmdroid) y no necesitan API key.
 
 ### Release firmada (para Google Play)
