@@ -265,11 +265,14 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Tres capturas en un plegable, además de las de móvil.
   - Repasar la app con TalkBack y con letra grande: descripciones de los iconos, contraste y tamaño de los botones.
   - `targetSdk` 37 antes de agosto de 2027.
-- [ ] **6.6 Retoques visuales** (S). Detalles vistos en la primera prueba en un móvil (23/12/2026), antes de hacer las capturas de 6.7.
-  - Login: el teclado tapa «Entrar» y su tecla ✓ no envía el formulario. Que lo envíe, también en el registro.
-  - Cuenta y Ajustes enseñan el rol interno (`USER`): mostrar «Usuario» o «Bar».
-  - La liga española aparece como «Primera Division», sin tilde, tal como llega de football-data.org.
-  - «Añadir partidos»: los botones «Añadir» y «Eliminar» llegan hasta los bordes de la tarjeta.
+- [ ] **6.6 Diseño propio** (M). Dar a la app un aspecto reconocible, con el diseño elegido en [Decisiones](#pendientes), antes de hacer las capturas de 6.7.
+  - Documentar primero el diseño (colores, tipografía, formas y tono de los textos) y aplicarlo en `ui/theme` y en los componentes comunes; las pantallas, después y una a una.
+  - Las pantallas que se rehacen en la fase 5 nacen ya con ese diseño, para no tocarlas dos veces.
+  - Detalles vistos en la primera prueba en un móvil (23/12/2026):
+    - Login: el teclado tapa «Entrar» y su tecla ✓ no envía el formulario. Que lo envíe, también en el registro.
+    - Cuenta y Ajustes enseñan el rol interno (`USER`): mostrar «Usuario» o «Bar».
+    - La liga española aparece como «Primera Division», sin tilde, tal como llega de football-data.org.
+    - «Añadir partidos»: los botones «Añadir» y «Eliminar» llegan hasta los bordes de la tarjeta.
 - [ ] **6.7 Ficha de Play y acceso para los revisores** 🚩 (S). Icono, capturas, gráfico destacado, descripción, cuestionario de clasificación de contenido y público objetivo. Una cuenta de demostración por cada rol visible en la app, que funcione siempre y sin códigos por email, con instrucciones en inglés: sin ella, Google no puede revisar la app.
 
 **Hecho cuando:** un revisor de Google puede crear una cuenta, borrarla, denunciar una reseña y un bar, y leer la política de privacidad sin salir de la app.
@@ -332,6 +335,7 @@ por nombre, etc.
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
 | Seguimiento de errores | Sentry para backend y app, en la región de la UE | 3.8 |
 | Proveedor de email | Un SMTP transaccional con servidores en la UE | 6.1 |
+| Diseño visual | Comparar tres propuestas de las mismas pantallas, con los mismos datos reales, y elegir una antes de empezar la fase 5 | 5.5, 6.6 |
 | Primeros bares | Empezar por una sola ciudad | 7.6 |
 | Cuenta de Play | Personal u organización: cambia el requisito de la prueba cerrada y los datos que se publican | 6.4, 7.7 |
 
