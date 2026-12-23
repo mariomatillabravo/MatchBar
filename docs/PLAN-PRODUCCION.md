@@ -335,7 +335,7 @@ por nombre, etc.
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
 | Seguimiento de errores | Sentry para backend y app, en la región de la UE | 3.8 |
 | Proveedor de email | Un SMTP transaccional con servidores en la UE | 6.1 |
-| Diseño visual | Comparar tres propuestas de las mismas pantallas, con los mismos datos reales, y elegir una antes de empezar la fase 5 | 5.5, 6.6 |
+| Diseño visual | Comparar tres propuestas de las mismas pantallas, con los mismos datos reales, y elegir una antes de empezar la fase 5. Cada propuesta parte de una guía distinta (las skills `ui-ux-pro-max`, `frontend-design` y `apple-design`). El verde se mantiene como color de la marca; el resto de colores puede cambiar | 5.5, 6.6 |
 | Primeros bares | Empezar por una sola ciudad | 7.6 |
 | Cuenta de Play | Personal u organización: cambia el requisito de la prueba cerrada y los datos que se publican | 6.4, 7.7 |
 
