@@ -226,6 +226,7 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Mapas: OpenFreeMap, gratis también para uso comercial y sin clave, pero sin garantía de servicio. La dirección del estilo llega en `app-config` (5.1), así que se puede cambiar de proveedor sin publicar una versión nueva.
   - Aspecto limpio, parecido al de Google Maps o Apple Maps: partir de un estilo de OpenFreeMap (Liberty o Bright en claro, Dark en oscuro), quitar lo que distrae de los bares (carreteras secundarias, otros negocios) y que siga el tema de la app. Comparar dos o tres en el móvil antes de elegir. Un estilo retocado hay que alojarlo: es un fichero JSON.
   - Mapa general a pantalla completa, sin la cabecera «Mapa de bares», con los iconos de la barra de estado legibles encima del mapa.
+  - Colores, iconos de los bares y menú que encoge al mover el mapa, según [DISENO.md](DISENO.md). Los bares muy juntos se agrupan en un solo icono con su número.
   - Atribución visible en los dos mapas.
   - Alcance: cinco ficheros Kotlin (`OsmMap`, `MapMarkers`, `AllBarsMapScreen`, `NearbyBarsScreen` y `MatchBarApp`), el manifiesto y Gradle.
   - Necesita 5.1.
@@ -233,6 +234,7 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - La pantalla de inicio descarga **todos** los bares aprobados en cada arranque (`GET /api/bars`). Sustituirlo por una consulta del área visible (`$geoWithin` con el rectángulo del mapa como polígono GeoJSON, sobre el índice 2dsphere) con límite, que se repite al mover el mapa.
   - `/nearby`: validar latitud y longitud, y poner un radio máximo (p. ej. 50 km) y un máximo de resultados; hoy acepta cualquier valor.
   - El permiso se pide nada más abrir la app ([MainActivity](../android/app/src/main/java/com/matchbar/app/MainActivity.kt)), antes de que el usuario sepa para qué. Pedirlo al entrar en el mapa, con una explicación, y ofrecer un modo sin ubicación (centrado en una ciudad) si se deniega.
+  - Centrar el mapa en el usuario al abrir la app y al volver al mapa desde otra pantalla; por eso no hace falta un botón de centrar.
   - Valorar pedir solo la ubicación aproximada: basta para buscar bares cerca, y desde `targetSdk` 37 la precisa exige justificarla ante Google.
 - [ ] **5.7 Resto de listas acotadas y paginadas** (M). Hoy ningún listado tiene límite. Necesita 4.4 y 5.1.
   - Paginación por cursor (`limit` + `cursor`), la adecuada para el scroll infinito, en `/matches`, `/matches/scheduled`, `/bars/{id}/matches`, `/users/me/favorites` y `/users/me/reviews`; un máximo fijo en `/public/teams` y `/public/competitions`.
@@ -244,6 +246,11 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - El formulario empieza sin estrellas marcadas y no deja enviar hasta elegir las tres notas. Hoy vienen puestas (4, 4 y 3), y quien no las toca publica una nota que no ha elegido.
   - Paginación por cursor, con el total a partir de `reviewCount`: la app cuenta hoy las que recibe.
   - Necesita 4.3 y 5.3.
+- [ ] **5.9 Datos que pide el diseño** (M). El [diseño](DISENO.md) enseña cosas que la API aún no da. Necesita 5.1 y 5.6.
+  - País o región de la competición en cada partido, para su bandera. Ya se guarda en `Competition.country`; falta devolverlo en `MatchResponse`.
+  - Número de bares que emiten cada partido, contado en una sola consulta para toda la lista.
+  - Importancia de los equipos, para elegir el partido destacado y el que enseña la hoja de un bar. Decidir de dónde sale: una lista propia y corta es lo más sencillo.
+  - Buscador de bares y equipos por nombre, desde la lupa del mapa, con un máximo de resultados.
 
 **Hecho cuando:** la app trabaja contra `/api/v1`, la sesión se renueva sola o lleva al login, el mapa usa un proveedor autorizado y ninguna respuesta crece sin límite con los datos.
 
@@ -265,8 +272,8 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Tres capturas en un plegable, además de las de móvil.
   - Repasar la app con TalkBack y con letra grande: descripciones de los iconos, contraste y tamaño de los botones.
   - `targetSdk` 37 antes de agosto de 2027.
-- [ ] **6.6 Diseño propio** (M). Dar a la app un aspecto reconocible, con el diseño elegido en [Decisiones](#pendientes), antes de hacer las capturas de 6.7.
-  - Completar primero [DISENO.md](DISENO.md) con el diseño elegido (colores, tipografía, formas y tono de los textos) y aplicarlo en `ui/theme` y en los componentes comunes; las pantallas, después y una a una.
+- [ ] **6.6 Diseño propio** (M). Dar a la app un aspecto reconocible, con el diseño elegido en [DISENO.md](DISENO.md), antes de hacer las capturas de 6.7.
+  - Aplicarlo primero en `ui/theme` y en los componentes comunes; las pantallas, después y una a una.
   - Las pantallas que se rehacen en la fase 5 nacen ya con ese diseño, para no tocarlas dos veces.
   - Detalles vistos en la primera prueba en un móvil (23/12/2026):
     - Login: el teclado tapa «Entrar» y su tecla ✓ no envía el formulario. Que lo envíe, también en el registro.
@@ -309,8 +316,7 @@ VPS. Para pasar a varias instancias y madurar el producto:
 - [ ] **8.4 Panel de administración más seguro** (M). Segundo factor (TOTP) para las cuentas ADMIN y registro de auditoría (quién aprobó, rechazó o borró qué y cuándo), útil ante cualquier reclamación de un bar.
 
 Fuera de este plan, porque son producto y no paso a producción: notificaciones
-push con FCM (bar aprobado, un bar favorito emite un partido), búsqueda de bares
-por nombre, etc.
+push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 
 ---
 
@@ -324,6 +330,7 @@ por nombre, etc.
 | Del partido a los bares | Se recupera el acceso | 22/12/2026 | 1.9 |
 | Administración | Solo en el panel web; se quita de la app | 22/12/2026 | 1.11 |
 | Escudos de los equipos | De momento no se muestran, solo los nombres: usarlos exige permiso de sus titulares | 22/12/2026 | 4.4 |
+| Diseño visual | La propuesta C, con el verde como color de la marca. Colores, tipografía, pantallas y animaciones, en [DISENO.md](DISENO.md) | 26/12/2026 | 5.5, 5.6, 5.9, 6.6 |
 
 ### Pendientes
 
@@ -335,7 +342,6 @@ por nombre, etc.
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
 | Seguimiento de errores | Sentry para backend y app, en la región de la UE | 3.8 |
 | Proveedor de email | Un SMTP transaccional con servidores en la UE | 6.1 |
-| Diseño visual | Comparar tres propuestas de las mismas pantallas, con los mismos datos reales, y elegir una antes de empezar la fase 5. Cada propuesta parte de una guía distinta (las skills `ui-ux-pro-max`, `frontend-design` y `apple-design`). El verde se mantiene como color de la marca; el resto de colores puede cambiar. Referencias y criterios, en [DISENO.md](DISENO.md) | 5.5, 6.6 |
 | Primeros bares | Empezar por una sola ciudad | 7.6 |
 | Cuenta de Play | Personal u organización: cambia el requisito de la prueba cerrada y los datos que se publican | 6.4, 7.7 |
 
