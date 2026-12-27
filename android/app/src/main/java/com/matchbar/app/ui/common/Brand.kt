@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.matchbar.app.R
 import kotlinx.coroutines.delay
 
-/**
+/*
  * Componentes y animaciones de marca reutilizables.
  * Centralizamos aquí lo "vistoso" para mantener coherencia en toda la app.
  */

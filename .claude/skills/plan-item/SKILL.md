@@ -54,9 +54,10 @@ Antes de tocar código:
 ## 6. Tests y verificación
 
 - Cada cambio de comportamiento lleva su test. Un punto sin cambios de comportamiento (formato, documentación, dependencias) no necesita tests nuevos, pero dilo.
+- Aplica el formato en los módulos que hayas tocado: `./mvnw spotless:apply` o `./gradlew spotlessApply`.
 - Ejecuta lo mismo que `.github/workflows/ci.yml` en cada módulo que hayas tocado. Hoy es esto:
   - backend: `./mvnw -B verify` desde `backend/`;
-  - Android: `./gradlew --no-daemon assembleDebug testDebugUnitTest` desde `android/`.
+  - Android: `./gradlew --no-daemon spotlessCheck assembleDebug testDebugUnitTest` desde `android/`.
 
   En PowerShell, los wrappers son `.\mvnw.cmd` y `.\gradlew.bat`.
 - Si un test falla, arregla la causa. Nunca desactives, ignores ni relajes un test para que pase.

@@ -29,9 +29,20 @@ cd backend && ./mvnw verify
 
 Use the wrappers (`backend/mvnw`, `android/gradlew`; `.cmd`/`.bat` on Windows) — they pin Maven 3.9.9 and Gradle 9.8.1 with checksums. Only JDK 21 is required locally.
 
+### Formatting
+
+Spotless formats both modules (palantir-java-format for Java, ktlint for Kotlin) and CI fails if anything is unformatted. Run it before committing:
+
+```bash
+cd backend && ./mvnw spotless:apply
+cd android && ./gradlew spotlessApply
+```
+
+ktlint rules live in `android/build.gradle.kts`, not in `.editorconfig`: Gradle does not notice changes to that file. Bulk reformat commits go in `.git-blame-ignore-revs`; GitHub reads it by itself, locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+
 ### CI and secret scanning
 
-`.github/workflows/ci.yml` runs on every PR and push to `main`: backend `./mvnw verify`, Android `assembleDebug testDebugUnitTest`, and gitleaks over the full git history (`.gitleaks.toml` adds a football-data token rule). `.gitleaksignore` lists only already-rotated historical findings — never add a live secret there; rotate it instead.
+`.github/workflows/ci.yml` runs on every PR and push to `main`: backend `./mvnw verify` (tests and format), Android `spotlessCheck assembleDebug testDebugUnitTest`, and gitleaks over the full git history (`.gitleaks.toml` adds a football-data token rule). `.gitleaksignore` lists only already-rotated historical findings — never add a live secret there; rotate it instead.
 
 Backend runs on `http://localhost:8080`. Admin panel at `/admin.html`. Swagger UI at `/swagger-ui.html` only in the `dev` profile (or `SWAGGER_ENABLED=true`). CORS is closed by default (`CORS_ALLOWED_ORIGINS`); the admin panel is same-origin.
 

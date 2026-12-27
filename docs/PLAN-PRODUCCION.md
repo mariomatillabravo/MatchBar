@@ -86,7 +86,7 @@ Primero el formato, para que los arreglos que siguen no se mezclen con cambios d
 estilo. Después, los errores que la revisión del 22/12/2026 encontró en el código
 actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
 
-- [ ] **1.1 Formato automático** (S). Spotless con palantir-java-format en el backend y ktlint en Android, comprobados en la CI. Un único PR que solo reformatea, sin lógica, para no mezclar diffs.
+- [x] **1.1 Formato automático** (S). Spotless con palantir-java-format en el backend y ktlint en Android, comprobados en la CI. Un único PR que solo reformatea, sin lógica, para no mezclar diffs.
 - [ ] **1.2 Repositorio protegido** (S). Hoy se puede hacer push directo a `main` o fusionar con la CI en rojo.
   - Reglas para `main`: PR obligatorio, los tres trabajos de la CI en verde y sin `force push`. Exigir la aprobación de otra persona cuando haya quien revise.
   - Borrar las ramas al fusionarlas. El punto 0.2 se quedó fuera de `main` porque su PR se fusionó en una rama que ya se había integrado.
