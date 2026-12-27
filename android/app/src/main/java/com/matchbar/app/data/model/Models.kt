@@ -4,7 +4,8 @@ import kotlinx.serialization.Serializable
 
 /** Roles que se usan en la app. ADMIN no está: trabaja solo en el panel web. */
 enum class Role {
-    USER, BAR;
+    USER,
+    BAR;
 
     companion object {
         /** El rol con ese nombre, o null si no se usa en la app (por ejemplo, "ADMIN"). */
@@ -16,12 +17,7 @@ enum class Role {
 data class LoginRequest(val email: String, val password: String)
 
 @Serializable
-data class RegisterRequest(
-    val email: String,
-    val password: String,
-    val name: String,
-    val role: Role = Role.USER
-)
+data class RegisterRequest(val email: String, val password: String, val name: String, val role: Role = Role.USER)
 
 @Serializable
 data class AuthResponse(
@@ -94,24 +90,13 @@ data class ReviewRequest(
 )
 
 @Serializable
-data class Competition(
-    val id: String,
-    val name: String,
-    val country: String? = null,
-    val logoUrl: String? = null
-)
+data class Competition(val id: String, val name: String, val country: String? = null, val logoUrl: String? = null)
 
 @Serializable
-data class Team(
-    val id: String,
-    val name: String,
-    val logoUrl: String? = null
-)
+data class Team(val id: String, val name: String, val logoUrl: String? = null)
 
 @Serializable
-data class LicenseUploadResponse(
-    val filename: String
-)
+data class LicenseUploadResponse(val filename: String)
 
 @Serializable
 data class MyReview(

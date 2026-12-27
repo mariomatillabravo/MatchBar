@@ -3,6 +3,7 @@ package com.matchbar.service;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.matchbar.exception.ApiException;
 import com.matchbar.util.MinIntervalThrottle;
+import java.time.Duration;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,8 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
-
-import java.time.Duration;
 
 /**
  * Convierte una dirección de texto (calle, número, ciudad) en coordenadas
@@ -44,13 +43,16 @@ public class GeocodingService {
             @Value("${matchbar.geocoding.base-url}") String baseUrl,
             @Value("${matchbar.geocoding.user-agent}") String userAgent,
             @Value("${matchbar.geocoding.country-codes:}") String countryCodes) {
-        this(geocodingRestTemplate, baseUrl, userAgent, countryCodes,
-                new MinIntervalThrottle(NOMINATIM_MIN_INTERVAL));
+        this(geocodingRestTemplate, baseUrl, userAgent, countryCodes, new MinIntervalThrottle(NOMINATIM_MIN_INTERVAL));
     }
 
     /** Constructor explícito, útil en tests para controlar el ritmo. */
-    GeocodingService(RestTemplate geocodingRestTemplate, String baseUrl, String userAgent,
-                     String countryCodes, MinIntervalThrottle throttle) {
+    GeocodingService(
+            RestTemplate geocodingRestTemplate,
+            String baseUrl,
+            String userAgent,
+            String countryCodes,
+            MinIntervalThrottle throttle) {
         this.geocodingRestTemplate = geocodingRestTemplate;
         this.baseUrl = baseUrl;
         this.userAgent = userAgent;
@@ -86,20 +88,15 @@ public class GeocodingService {
         try {
             throttle.acquire();
             ResponseEntity<NominatimResult[]> response = geocodingRestTemplate.exchange(
-                    uri.encode().build().toUri(),
-                    HttpMethod.GET,
-                    new HttpEntity<>(headers),
-                    NominatimResult[].class);
+                    uri.encode().build().toUri(), HttpMethod.GET, new HttpEntity<>(headers), NominatimResult[].class);
 
             NominatimResult[] results = response.getBody();
-            if (results == null || results.length == 0
-                    || results[0].lat() == null || results[0].lon() == null) {
-                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+            if (results == null || results.length == 0 || results[0].lat() == null || results[0].lon() == null) {
+                throw new ApiException(
+                        HttpStatus.UNPROCESSABLE_CONTENT,
                         "No hemos podido localizar esa dirección. Revisa que la calle, el número y la ciudad sean correctos.");
             }
-            return new Coordinates(
-                    Double.parseDouble(results[0].lat()),
-                    Double.parseDouble(results[0].lon()));
+            return new Coordinates(Double.parseDouble(results[0].lat()), Double.parseDouble(results[0].lon()));
         } catch (RestClientException e) {
             log.error("[Geocoding] Error consultando Nominatim para '{}': {}", address, e.getMessage());
             throw new ApiException(HttpStatus.BAD_GATEWAY, TRY_AGAIN_LATER);

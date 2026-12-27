@@ -1,5 +1,16 @@
 package com.matchbar;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.matchbar.config.SecurityConfig;
 import com.matchbar.controller.AuthController;
 import com.matchbar.controller.BarController;
@@ -16,60 +27,70 @@ import com.matchbar.service.MatchService;
 import com.matchbar.service.ReviewService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.context.annotation.Import;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
-
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Comprueba que la API responde con el código HTTP correcto y el cuerpo JSON
  * común ({status, message}) en lugar de un 500 genérico. Usa la configuración
  * de seguridad real con los servicios simulados (no necesita MongoDB).
  */
-@WebMvcTest(controllers = {MatchController.class, BarController.class, AuthController.class},
+@WebMvcTest(
+        controllers = {MatchController.class, BarController.class, AuthController.class},
         properties = "matchbar.jwt.secret=" + TestSecrets.JWT_SECRET)
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class, JwtTokenProvider.class})
 class ApiErrorHandlingTest {
 
     static final String SECRET = TestSecrets.JWT_SECRET;
 
-    @Autowired MockMvc mvc;
-    @Autowired JwtTokenProvider tokenProvider;
+    @Autowired
+    MockMvc mvc;
 
-    @MockitoBean UserRepository userRepository;
-    @MockitoBean MatchService matchService;
-    @MockitoBean BarService barService;
-    @MockitoBean ReviewService reviewService;
-    @MockitoBean LicenseDocService licenseDocService;
-    @MockitoBean ImageService imageService;
-    @MockitoBean AuthService authService;
+    @Autowired
+    JwtTokenProvider tokenProvider;
+
+    @MockitoBean
+    UserRepository userRepository;
+
+    @MockitoBean
+    MatchService matchService;
+
+    @MockitoBean
+    BarService barService;
+
+    @MockitoBean
+    ReviewService reviewService;
+
+    @MockitoBean
+    LicenseDocService licenseDocService;
+
+    @MockitoBean
+    ImageService imageService;
+
+    @MockitoBean
+    AuthService authService;
 
     private String userToken;
 
     @BeforeEach
     void setUp() {
-        User user = User.builder().id("u1").email("mario@test.com").name("Mario").role(User.Role.USER).build();
+        User user = User.builder()
+                .id("u1")
+                .email("mario@test.com")
+                .name("Mario")
+                .role(User.Role.USER)
+                .build();
         when(userRepository.findById("u1")).thenReturn(Optional.of(user));
         userToken = "Bearer " + tokenProvider.generateToken(user);
     }
@@ -99,7 +120,8 @@ class ApiErrorHandlingTest {
     @Test
     void rolInsuficienteEnPreAuthorizeDevuelve403YNo500() throws Exception {
         // Un USER intentando crear ficha de bar (solo BAR).
-        mvc.perform(post("/api/bars/me").header("Authorization", userToken)
+        mvc.perform(post("/api/bars/me")
+                        .header("Authorization", userToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Mi bar\",\"address\":\"Calle Mayor 1, Madrid\"}"))
                 .andExpect(status().isForbidden())
@@ -122,7 +144,9 @@ class ApiErrorHandlingTest {
 
     @Test
     void parametroConTipoInvalidoDevuelve400() throws Exception {
-        mvc.perform(get("/api/bars/nearby").param("lat", "abc").param("lng", "-3.7")
+        mvc.perform(get("/api/bars/nearby")
+                        .param("lat", "abc")
+                        .param("lng", "-3.7")
                         .header("Authorization", userToken))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(containsString("'lat'")));
@@ -130,7 +154,9 @@ class ApiErrorHandlingTest {
 
     @Test
     void jsonMalFormadoDevuelve400() throws Exception {
-        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("{roto"))
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{roto"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("El cuerpo de la petición no es válido"));
     }
@@ -139,7 +165,8 @@ class ApiErrorHandlingTest {
     void claveDuplicadaDevuelve409() throws Exception {
         when(authService.register(any())).thenThrow(new DuplicateKeyException("E11000 duplicate key"));
 
-        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nuevo@test.com\",\"password\":\"password123\",\"name\":\"Nuevo\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));

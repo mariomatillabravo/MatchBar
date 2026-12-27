@@ -25,9 +25,7 @@ data class BarDetailUiState(
     val info: String? = null
 )
 
-class BarDetailViewModel(
-    private val api: MatchBarApi
-) : ViewModel() {
+class BarDetailViewModel(private val api: MatchBarApi) : ViewModel() {
 
     private val _state = MutableStateFlow(BarDetailUiState())
     val state: StateFlow<BarDetailUiState> = _state.asStateFlow()

@@ -1,8 +1,8 @@
 package com.matchbar.app.util
 
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.ZoneId
 
 class FormatKickoffTest {
 

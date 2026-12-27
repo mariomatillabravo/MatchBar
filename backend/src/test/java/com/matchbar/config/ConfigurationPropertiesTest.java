@@ -1,12 +1,6 @@
 package com.matchbar.config;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.env.YamlPropertySourceLoader;
-import org.springframework.core.env.EnumerablePropertySource;
-import org.springframework.core.env.PropertySource;
-import org.springframework.core.io.ClassPathResource;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,8 +10,13 @@ import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.EnumerablePropertySource;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Al actualizar Spring Boot algunas propiedades se renombran y la antigua deja
@@ -48,14 +47,17 @@ class ConfigurationPropertiesTest {
     private static Map<String, String> retiredProperties() throws IOException {
         JsonMapper mapper = JsonMapper.builder().build();
         Map<String, String> retired = new HashMap<>();
-        Enumeration<URL> metadata = ConfigurationPropertiesTest.class.getClassLoader()
+        Enumeration<URL> metadata = ConfigurationPropertiesTest.class
+                .getClassLoader()
                 .getResources("META-INF/spring-configuration-metadata.json");
         while (metadata.hasMoreElements()) {
             try (InputStream in = metadata.nextElement().openStream()) {
                 for (JsonNode property : mapper.readTree(in).path("properties")) {
                     JsonNode deprecation = property.path("deprecation");
                     if ("error".equals(deprecation.path("level").asString())) {
-                        retired.put(property.path("name").asString(), deprecation.path("replacement").asString());
+                        retired.put(
+                                property.path("name").asString(),
+                                deprecation.path("replacement").asString());
                     }
                 }
             }

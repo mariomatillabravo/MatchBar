@@ -1,13 +1,12 @@
 package com.matchbar.controller;
 
+import java.io.IOException;
+import java.time.Duration;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-
-import java.io.IOException;
-import java.time.Duration;
 
 /** Respuesta HTTP para una imagen guardada en GridFS. */
 final class ImageResponses {

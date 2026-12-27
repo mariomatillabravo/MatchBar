@@ -55,7 +55,10 @@ private fun trimTransparent(src: Bitmap): Bitmap {
     val pixels = IntArray(w * h)
     src.getPixels(pixels, 0, w, 0, 0, w, h)
 
-    var minX = w; var minY = h; var maxX = -1; var maxY = -1
+    var minX = w
+    var minY = h
+    var maxX = -1
+    var maxY = -1
     for (y in 0 until h) {
         val row = y * w
         for (x in 0 until w) {

@@ -9,13 +9,13 @@ import com.matchbar.app.data.api.MatchBarApi
 import com.matchbar.app.data.model.Bar
 import com.matchbar.app.data.model.Match
 import com.matchbar.app.util.userMessage
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 data class AllBarsMapUiState(
     val bars: List<Bar> = emptyList(),
@@ -30,15 +30,14 @@ data class AllBarsMapUiState(
     val matchesError: String? = null
 )
 
-class AllBarsMapViewModel(
-    private val api: MatchBarApi,
-    private val appContext: Context
-) : ViewModel() {
+class AllBarsMapViewModel(private val api: MatchBarApi, private val appContext: Context) : ViewModel() {
 
     private val _state = MutableStateFlow(AllBarsMapUiState())
     val state: StateFlow<AllBarsMapUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -55,8 +54,12 @@ class AllBarsMapViewModel(
 
     fun selectBar(bar: Bar) {
         _state.update {
-            it.copy(selectedBar = bar, barMatches = emptyList(),
-                loadingMatches = true, matchesError = null)
+            it.copy(
+                selectedBar = bar,
+                barMatches = emptyList(),
+                loadingMatches = true,
+                matchesError = null
+            )
         }
         viewModelScope.launch {
             runCatching { api.barUpcomingMatches(bar.id) }

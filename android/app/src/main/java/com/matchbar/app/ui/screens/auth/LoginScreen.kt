@@ -144,8 +144,11 @@ fun LoginScreen(
             Appear(indexForStagger = 2) {
                 TextButton(onClick = onRegister) {
                     Text("¿No tienes cuenta? ")
-                    Text("Regístrate", fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "Regístrate",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
             Spacer(Modifier.height(32.dp))

@@ -1,15 +1,14 @@
 package com.matchbar.entity;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.data.mongodb.core.convert.MongoCustomConversions;
-import org.springframework.data.mongodb.core.index.IndexResolver;
-import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.mongodb.core.convert.MongoCustomConversions;
+import org.springframework.data.mongodb.core.index.IndexResolver;
+import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
 
 /**
  * Índices que Spring Data crea al arrancar (auto-index-creation) para las
@@ -57,9 +56,10 @@ class IndexDefinitionsTest {
      */
     private Map<String, Boolean> indexesOf(Class<?> entity) {
         Map<String, Boolean> indexes = new HashMap<>();
-        resolver.resolveIndexFor(entity).forEach(index -> indexes.put(
-                index.getIndexKeys().toJson(),
-                Boolean.TRUE.equals(index.getIndexOptions().get("unique"))));
+        resolver.resolveIndexFor(entity)
+                .forEach(index -> indexes.put(
+                        index.getIndexKeys().toJson(),
+                        Boolean.TRUE.equals(index.getIndexOptions().get("unique"))));
         return indexes;
     }
 }

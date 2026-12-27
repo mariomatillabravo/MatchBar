@@ -9,13 +9,12 @@ import com.matchbar.repository.FavoriteRepository;
 import com.matchbar.repository.ReviewRepository;
 import com.matchbar.repository.UserRepository;
 import com.matchbar.util.Emails;
+import java.util.Comparator;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.Comparator;
-import java.util.List;
 
 /** Gestión de usuarios desde el panel de administración. */
 @Service
@@ -47,9 +46,11 @@ public class UserAdminService {
         if (id.equals(currentAdminId) && req.role() != User.Role.ADMIN) {
             throw new ApiException(HttpStatus.CONFLICT, "No puedes quitarte el rol de administrador");
         }
-        if (user.getRole() == User.Role.BAR && req.role() != User.Role.BAR && barRepository.findByUserId(id).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT,
-                    "Este usuario tiene un bar. Elimina el bar antes de cambiarle el rol");
+        if (user.getRole() == User.Role.BAR
+                && req.role() != User.Role.BAR
+                && barRepository.findByUserId(id).isPresent()) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "Este usuario tiene un bar. Elimina el bar antes de cambiarle el rol");
         }
         String email = Emails.normalize(req.email());
         if (!email.equals(user.getEmail()) && userRepository.existsByEmail(email)) {
@@ -81,7 +82,8 @@ public class UserAdminService {
     }
 
     private User find(String id) {
-        return userRepository.findById(id)
+        return userRepository
+                .findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
     }
 

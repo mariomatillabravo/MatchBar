@@ -13,5 +13,4 @@ public record PendingBarResponse(
         String licenseDocFilename,
         String licenseDocUrl,
         List<String> photoUrls,
-        List<String> menuUrls
-) {}
+        List<String> menuUrls) {}

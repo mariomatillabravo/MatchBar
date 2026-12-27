@@ -40,10 +40,7 @@ data class AuthUiState(
     val success: Boolean = false
 )
 
-class AuthViewModel(
-    private val api: MatchBarApi,
-    private val sessionStore: SessionStore
-) : ViewModel() {
+class AuthViewModel(private val api: MatchBarApi, private val sessionStore: SessionStore) : ViewModel() {
 
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
@@ -58,18 +55,15 @@ class AuthViewModel(
     fun onBarAddress(v: String) = _state.update { it.copy(barAddress = v, error = null) }
     fun onBarPhone(v: String) = _state.update { it.copy(barPhone = v, error = null) }
 
-    fun addPhotos(uris: List<Uri>) =
-        _state.update { it.copy(photoUris = it.photoUris + uris, error = null) }
-    fun removePhoto(uri: Uri) =
-        _state.update { it.copy(photoUris = it.photoUris - uri) }
+    fun addPhotos(uris: List<Uri>) = _state.update { it.copy(photoUris = it.photoUris + uris, error = null) }
+    fun removePhoto(uri: Uri) = _state.update { it.copy(photoUris = it.photoUris - uri) }
 
-    fun addMenus(uris: List<Uri>) =
-        _state.update { it.copy(menuUris = it.menuUris + uris, error = null) }
-    fun removeMenu(uri: Uri) =
-        _state.update { it.copy(menuUris = it.menuUris - uri) }
+    fun addMenus(uris: List<Uri>) = _state.update { it.copy(menuUris = it.menuUris + uris, error = null) }
+    fun removeMenu(uri: Uri) = _state.update { it.copy(menuUris = it.menuUris - uri) }
 
-    fun setLicense(context: Context, uri: Uri) =
-        _state.update { it.copy(licenseUri = uri, licenseName = queryDisplayName(context, uri) ?: "licencia.pdf", error = null) }
+    fun setLicense(context: Context, uri: Uri) = _state.update {
+        it.copy(licenseUri = uri, licenseName = queryDisplayName(context, uri) ?: "licencia.pdf", error = null)
+    }
     fun clearLicense() = _state.update { it.copy(licenseUri = null, licenseName = null) }
 
     fun login() = viewModelScope.launch {
@@ -145,10 +139,9 @@ class AuthViewModel(
         return MultipartBody.Part.createFormData("file", filename, body)
     }
 
-    private fun queryDisplayName(context: Context, uri: Uri): String? {
-        return context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+    private fun queryDisplayName(context: Context, uri: Uri): String? =
+        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
             val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
         }
-    }
 }

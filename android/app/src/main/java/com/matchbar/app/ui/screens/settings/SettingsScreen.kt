@@ -132,7 +132,8 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Filled.ReportProblem, null,
+                        Icons.Filled.ReportProblem,
+                        null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(24.dp)
                     )
@@ -146,7 +147,8 @@ fun SettingsScreen(
                         )
                     }
                     Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -183,13 +185,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun ThemeOption(
-    icon: ImageVector,
-    title: String,
-    subtitle: String?,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
+private fun ThemeOption(icon: ImageVector, title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -198,17 +194,24 @@ private fun ThemeOption(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            icon, null,
-            tint = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            icon,
+            null,
+            tint = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             modifier = Modifier.size(24.dp)
         )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         RadioButton(selected = selected, onClick = onClick)

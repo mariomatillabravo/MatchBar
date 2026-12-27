@@ -24,13 +24,7 @@ class SessionStore(private val context: Context) {
     private val KEY_USER_ID = stringPreferencesKey("user_id")
     private val KEY_THEME = stringPreferencesKey("theme_mode")
 
-    data class Session(
-        val token: String,
-        val userId: String,
-        val email: String,
-        val name: String,
-        val role: Role
-    )
+    data class Session(val token: String, val userId: String, val email: String, val name: String, val role: Role)
 
     /** Tema elegido por el usuario. Se conserva aunque cierre sesión. */
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->

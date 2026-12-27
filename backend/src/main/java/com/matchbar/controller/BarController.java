@@ -12,6 +12,9 @@ import com.matchbar.service.ImageService;
 import com.matchbar.service.MatchService;
 import com.matchbar.service.ReviewService;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpStatus;
@@ -20,10 +23,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bars")
@@ -67,18 +66,14 @@ public class BarController {
     @PostMapping("/{id}/reviews")
     @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ReviewResponse> addReview(
-            @PathVariable String id,
-            @Valid @RequestBody ReviewRequest req,
-            @AuthenticationPrincipal UserPrincipal me) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(reviewService.addReview(me.getId(), id, req));
+            @PathVariable String id, @Valid @RequestBody ReviewRequest req, @AuthenticationPrincipal UserPrincipal me) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(reviewService.addReview(me.getId(), id, req));
     }
 
     @PostMapping("/me")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BarResponse> upsertMine(
-            @Valid @RequestBody BarUpsertRequest req,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @Valid @RequestBody BarUpsertRequest req, @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(barService.createOrUpdateForUser(me.getId(), req));
     }
 
@@ -91,8 +86,7 @@ public class BarController {
     @PostMapping(value = "/me/license", consumes = "multipart/form-data")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<Map<String, String>> uploadLicense(
-            @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @RequestParam("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal me) {
         String filename = barService.replaceLicense(me.getId(), file);
         return ResponseEntity.ok(Map.of("filename", filename));
     }
@@ -102,32 +96,28 @@ public class BarController {
     @PostMapping(value = "/me/photos", consumes = "multipart/form-data")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BarResponse> addPhoto(
-            @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @RequestParam("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(barService.addPhoto(me.getId(), file));
     }
 
     @DeleteMapping("/me/photos/{fileId}")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BarResponse> removePhoto(
-            @PathVariable String fileId,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @PathVariable String fileId, @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(barService.removePhoto(me.getId(), fileId));
     }
 
     @PostMapping(value = "/me/menu", consumes = "multipart/form-data")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BarResponse> addMenuPhoto(
-            @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @RequestParam("file") MultipartFile file, @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(barService.addMenuPhoto(me.getId(), file));
     }
 
     @DeleteMapping("/me/menu/{fileId}")
     @PreAuthorize("hasRole('BAR')")
     public ResponseEntity<BarResponse> removeMenuPhoto(
-            @PathVariable String fileId,
-            @AuthenticationPrincipal UserPrincipal me) {
+            @PathVariable String fileId, @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(barService.removeMenuPhoto(me.getId(), fileId));
     }
 

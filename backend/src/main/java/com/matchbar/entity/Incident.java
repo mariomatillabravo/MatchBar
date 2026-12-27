@@ -1,16 +1,19 @@
 package com.matchbar.entity;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-
 @Document(collection = "incidents")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Incident {
 
     @Id
@@ -40,5 +43,8 @@ public class Incident {
 
     private Instant resolvedAt;
 
-    public enum Status { OPEN, RESOLVED }
+    public enum Status {
+        OPEN,
+        RESOLVED
+    }
 }

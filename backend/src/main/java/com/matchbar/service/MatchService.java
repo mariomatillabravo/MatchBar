@@ -1,13 +1,18 @@
 package com.matchbar.service;
 
 import com.matchbar.dto.response.MatchResponse;
+import com.matchbar.entity.Bar;
 import com.matchbar.entity.Broadcast;
 import com.matchbar.entity.Match;
-import com.matchbar.entity.Bar;
 import com.matchbar.exception.ApiException;
 import com.matchbar.repository.BarRepository;
 import com.matchbar.repository.BroadcastRepository;
 import com.matchbar.repository.MatchRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Sort;
@@ -16,12 +21,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -42,13 +41,14 @@ public class MatchService {
         Instant floor = from != null ? from : Instant.now().minus(IN_PROGRESS_GRACE_HOURS, ChronoUnit.HOURS);
         parts.add(Criteria.where("kickoffAt").gte(floor));
         if (to != null) parts.add(Criteria.where("kickoffAt").lte(to));
-        if (competitionId != null) parts.add(Criteria.where("competition.$id").is(parseId(competitionId, "competitionId")));
+        if (competitionId != null)
+            parts.add(Criteria.where("competition.$id").is(parseId(competitionId, "competitionId")));
         if (teamId != null) {
             ObjectId tid = parseId(teamId, "teamId");
-            parts.add(new Criteria().orOperator(
-                    Criteria.where("homeTeam.$id").is(tid),
-                    Criteria.where("awayTeam.$id").is(tid)
-            ));
+            parts.add(new Criteria()
+                    .orOperator(
+                            Criteria.where("homeTeam.$id").is(tid),
+                            Criteria.where("awayTeam.$id").is(tid)));
         }
 
         Query query = new Query();
@@ -62,7 +62,8 @@ public class MatchService {
     }
 
     public MatchResponse getById(String id) {
-        Match m = matchRepository.findById(id)
+        Match m = matchRepository
+                .findById(id)
                 .filter(MatchService::isComplete)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Partido no encontrado"));
         return MatchResponse.from(m);
@@ -85,16 +86,20 @@ public class MatchService {
     }
 
     public void scheduleBroadcast(String userId, String matchId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No tienes ficha de bar creada"));
-        matchRepository.findById(matchId)
+        matchRepository
+                .findById(matchId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Partido no encontrado"));
         if (broadcastRepository.existsByBarIdAndMatchId(bar.getId(), matchId)) return;
-        broadcastRepository.save(Broadcast.builder().barId(bar.getId()).matchId(matchId).build());
+        broadcastRepository.save(
+                Broadcast.builder().barId(bar.getId()).matchId(matchId).build());
     }
 
     public void cancelBroadcast(String userId, String matchId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No tienes ficha de bar creada"));
         broadcastRepository.deleteByBarIdAndMatchId(bar.getId(), matchId);
     }
@@ -117,7 +122,8 @@ public class MatchService {
     }
 
     public List<MatchResponse> listScheduledByBar(String userId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No tienes ficha de bar creada"));
         List<String> matchIds = broadcastRepository.findByBarId(bar.getId()).stream()
                 .map(Broadcast::getMatchId)

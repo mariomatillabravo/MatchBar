@@ -14,12 +14,12 @@ public record IncidentResponse(
         String status,
         Instant createdAt,
         Instant resolvedAt,
-        List<String> photoUrls
-) {
+        List<String> photoUrls) {
     public static IncidentResponse from(Incident i) {
         // Endpoint privado (solo ADMIN): estas fotos pueden contener datos personales.
         String base = "/api/admin/incidents/" + i.getId() + "/photos/";
-        List<String> photos = (i.getPhotoFileIds() == null) ? List.of()
+        List<String> photos = (i.getPhotoFileIds() == null)
+                ? List.of()
                 : i.getPhotoFileIds().stream().map(id -> base + id).toList();
         return new IncidentResponse(
                 i.getId(),
@@ -31,7 +31,6 @@ public record IncidentResponse(
                 i.getStatus().name(),
                 i.getCreatedAt(),
                 i.getResolvedAt(),
-                photos
-        );
+                photos);
     }
 }

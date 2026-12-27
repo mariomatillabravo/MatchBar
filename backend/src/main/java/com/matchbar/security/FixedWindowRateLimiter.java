@@ -35,9 +35,11 @@ public class FixedWindowRateLimiter {
     /** Registra un evento. Devuelve false si con él se supera el límite. */
     public boolean tryAcquire(String key) {
         Instant now = clock.instant();
-        Window w = windows.compute(key, (k, old) -> old == null || isExpired(old, now)
-                ? new Window(now, 1)
-                : new Window(old.start(), old.count() + 1));
+        Window w = windows.compute(
+                key,
+                (k, old) -> old == null || isExpired(old, now)
+                        ? new Window(now, 1)
+                        : new Window(old.start(), old.count() + 1));
         cleanupIfNeeded(now);
         return w.count() <= maxEvents;
     }

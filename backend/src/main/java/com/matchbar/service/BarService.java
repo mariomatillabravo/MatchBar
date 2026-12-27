@@ -13,6 +13,12 @@ import com.matchbar.repository.BroadcastRepository;
 import com.matchbar.repository.FavoriteRepository;
 import com.matchbar.repository.ReviewRepository;
 import com.matchbar.repository.UserRepository;
+import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Metrics;
@@ -25,13 +31,6 @@ import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.math.BigDecimal;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -48,13 +47,15 @@ public class BarService {
     private final FavoriteRepository favoriteRepository;
 
     public BarResponse createOrUpdateForUser(String userId, BarUpsertRequest req) {
-        User user = userRepository.findById(userId)
+        User user = userRepository
+                .findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
         if (user.getRole() != User.Role.BAR) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo usuarios con rol BAR pueden tener ficha de bar");
         }
-        Bar bar = barRepository.findByUserId(userId).orElseGet(() ->
-                Bar.builder().userId(userId).build());
+        Bar bar = barRepository
+                .findByUserId(userId)
+                .orElseGet(() -> Bar.builder().userId(userId).build());
         boolean nameChanged = !sameText(bar.getName(), req.name());
         boolean addressChanged = !sameText(bar.getAddress(), req.address());
 
@@ -112,7 +113,8 @@ public class BarService {
      * /api/admin/bars/{id}.
      */
     public BarResponse getById(String id) {
-        Bar bar = barRepository.findById(id)
+        Bar bar = barRepository
+                .findById(id)
                 .filter(BarService::isApproved)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         return BarResponse.from(bar, null, computeAverage(bar.getId()));
@@ -131,7 +133,8 @@ public class BarService {
     }
 
     public BarResponse getMine(String userId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         return BarResponse.from(bar, null, computeAverage(bar.getId()));
     }
@@ -155,7 +158,8 @@ public class BarService {
                 .query(new org.springframework.data.mongodb.core.query.Query(criteria));
 
         return mongoTemplate.geoNear(nearQuery, Bar.class).getContent().stream()
-                .map(gr -> BarResponse.from(gr.getContent(),
+                .map(gr -> BarResponse.from(
+                        gr.getContent(),
                         gr.getDistance().getValue() * 1000.0,
                         computeAverage(gr.getContent().getId())))
                 .collect(Collectors.toList());
@@ -169,42 +173,52 @@ public class BarService {
 
     public java.util.Map<String, Long> getStatusStats() {
         return java.util.Map.of(
-                "pending",  barRepository.countByStatus(Bar.Status.PENDING),
+                "pending", barRepository.countByStatus(Bar.Status.PENDING),
                 "approved", barRepository.countByStatus(Bar.Status.APPROVED),
-                "rejected", barRepository.countByStatus(Bar.Status.REJECTED)
-        );
+                "rejected", barRepository.countByStatus(Bar.Status.REJECTED));
     }
 
     public List<PendingBarResponse> listPending() {
         List<Bar> bars = barRepository.findByStatus(Bar.Status.PENDING);
         Set<String> ownerIds = bars.stream().map(Bar::getUserId).collect(Collectors.toSet());
-        Map<String, User> ownersById = userRepository.findAllById(ownerIds).stream()
-                .collect(Collectors.toMap(User::getId, u -> u));
-        return bars.stream().map(b -> {
-            User owner = ownersById.get(b.getUserId());
-            String licenseUrl = b.getLicenseDocFileId() != null
-                    ? "/api/admin/bars/" + b.getId() + "/license"
-                    : null;
-            List<String> photos = (b.getPhotoFileIds() == null) ? List.of()
-                    : b.getPhotoFileIds().stream().map(id -> IMG_PATH + id).toList();
-            List<String> menus = (b.getMenuFileIds() == null) ? List.of()
-                    : b.getMenuFileIds().stream().map(id -> IMG_PATH + id).toList();
-            return new PendingBarResponse(
-                    b.getId(), b.getName(), b.getDescription(), b.getAddress(),
-                    owner != null ? owner.getName() : null,
-                    owner != null ? owner.getEmail() : null,
-                    b.getOwnerPhone(),
-                    b.getLicenseDocFilename(),
-                    licenseUrl,
-                    photos, menus
-            );
-        }).collect(Collectors.toList());
+        Map<String, User> ownersById =
+                userRepository.findAllById(ownerIds).stream().collect(Collectors.toMap(User::getId, u -> u));
+        return bars.stream()
+                .map(b -> {
+                    User owner = ownersById.get(b.getUserId());
+                    String licenseUrl =
+                            b.getLicenseDocFileId() != null ? "/api/admin/bars/" + b.getId() + "/license" : null;
+                    List<String> photos = (b.getPhotoFileIds() == null)
+                            ? List.of()
+                            : b.getPhotoFileIds().stream()
+                                    .map(id -> IMG_PATH + id)
+                                    .toList();
+                    List<String> menus = (b.getMenuFileIds() == null)
+                            ? List.of()
+                            : b.getMenuFileIds().stream()
+                                    .map(id -> IMG_PATH + id)
+                                    .toList();
+                    return new PendingBarResponse(
+                            b.getId(),
+                            b.getName(),
+                            b.getDescription(),
+                            b.getAddress(),
+                            owner != null ? owner.getName() : null,
+                            owner != null ? owner.getEmail() : null,
+                            b.getOwnerPhone(),
+                            b.getLicenseDocFilename(),
+                            licenseUrl,
+                            photos,
+                            menus);
+                })
+                .collect(Collectors.toList());
     }
 
     private static final int MAX_PHOTOS = 8;
 
     public BarResponse addPhoto(String userId, MultipartFile file) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         if (bar.getPhotoFileIds() == null) bar.setPhotoFileIds(new java.util.ArrayList<>());
         if (bar.getPhotoFileIds().size() >= MAX_PHOTOS) {
@@ -217,7 +231,8 @@ public class BarService {
     }
 
     public BarResponse removePhoto(String userId, String fileId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         if (bar.getPhotoFileIds() != null && bar.getPhotoFileIds().remove(fileId)) {
             imageService.delete(fileId);
@@ -229,7 +244,8 @@ public class BarService {
     private static final int MAX_MENU_PHOTOS = 8;
 
     public BarResponse addMenuPhoto(String userId, MultipartFile file) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         if (bar.getMenuFileIds() == null) bar.setMenuFileIds(new java.util.ArrayList<>());
         if (bar.getMenuFileIds().size() >= MAX_MENU_PHOTOS) {
@@ -241,7 +257,8 @@ public class BarService {
     }
 
     public BarResponse removeMenuPhoto(String userId, String fileId) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         if (bar.getMenuFileIds() != null && bar.getMenuFileIds().remove(fileId)) {
             imageService.delete(fileId);
@@ -251,7 +268,8 @@ public class BarService {
     }
 
     public String replaceLicense(String userId, MultipartFile file) {
-        Bar bar = barRepository.findByUserId(userId)
+        Bar bar = barRepository
+                .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
         if (bar.getLicenseDocFileId() != null) {
             licenseDocService.delete(bar.getLicenseDocFileId());
@@ -265,23 +283,29 @@ public class BarService {
 
     public List<BarAdminResponse> listAll() {
         List<Bar> bars = barRepository.findByStatus(Bar.Status.APPROVED);
-        bars.sort(java.util.Comparator.comparing(Bar::getCreatedAt,
-                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
+        bars.sort(java.util.Comparator.comparing(
+                Bar::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())));
         Set<String> ownerIds = bars.stream().map(Bar::getUserId).collect(Collectors.toSet());
-        Map<String, User> ownersById = userRepository.findAllById(ownerIds).stream()
-                .collect(Collectors.toMap(User::getId, u -> u));
-        return bars.stream().map(b -> toAdminResponse(b, ownersById.get(b.getUserId()))).collect(Collectors.toList());
+        Map<String, User> ownersById =
+                userRepository.findAllById(ownerIds).stream().collect(Collectors.toMap(User::getId, u -> u));
+        return bars.stream()
+                .map(b -> toAdminResponse(b, ownersById.get(b.getUserId())))
+                .collect(Collectors.toList());
     }
 
     public BarAdminResponse getAdminDetail(String barId) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
-        User owner = bar.getUserId() != null ? userRepository.findById(bar.getUserId()).orElse(null) : null;
+        User owner = bar.getUserId() != null
+                ? userRepository.findById(bar.getUserId()).orElse(null)
+                : null;
         return toAdminResponse(bar, owner);
     }
 
     public BarAdminResponse adminUpdate(String barId, BarAdminUpdateRequest req) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         bar.setName(req.name());
         bar.setDescription(req.description());
@@ -289,8 +313,10 @@ public class BarService {
         // El admin tampoco teclea coordenadas: solo edita la dirección y la
         // re-geocodificamos si ha cambiado (o si el bar aún no tenía ubicación).
         boolean needsGeocoding = bar.getLocation() == null
-                || !req.address().trim().equalsIgnoreCase(
-                        bar.getAddress() == null ? "" : bar.getAddress().trim());
+                || !req.address()
+                        .trim()
+                        .equalsIgnoreCase(
+                                bar.getAddress() == null ? "" : bar.getAddress().trim());
         bar.setAddress(req.address());
         if (needsGeocoding) {
             applyGeocodedLocation(bar, req.address());
@@ -298,34 +324,43 @@ public class BarService {
 
         bar.setOwnerPhone(req.ownerPhone());
         bar = barRepository.save(bar);
-        User owner = bar.getUserId() != null ? userRepository.findById(bar.getUserId()).orElse(null) : null;
+        User owner = bar.getUserId() != null
+                ? userRepository.findById(bar.getUserId()).orElse(null)
+                : null;
         return toAdminResponse(bar, owner);
     }
 
     public BarAdminResponse adminRemovePhoto(String barId, String fileId) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         if (bar.getPhotoFileIds() != null && bar.getPhotoFileIds().remove(fileId)) {
             imageService.delete(fileId);
             bar = barRepository.save(bar);
         }
-        User owner = bar.getUserId() != null ? userRepository.findById(bar.getUserId()).orElse(null) : null;
+        User owner = bar.getUserId() != null
+                ? userRepository.findById(bar.getUserId()).orElse(null)
+                : null;
         return toAdminResponse(bar, owner);
     }
 
     public BarAdminResponse adminRemoveMenu(String barId, String fileId) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         if (bar.getMenuFileIds() != null && bar.getMenuFileIds().remove(fileId)) {
             imageService.delete(fileId);
             bar = barRepository.save(bar);
         }
-        User owner = bar.getUserId() != null ? userRepository.findById(bar.getUserId()).orElse(null) : null;
+        User owner = bar.getUserId() != null
+                ? userRepository.findById(bar.getUserId()).orElse(null)
+                : null;
         return toAdminResponse(bar, owner);
     }
 
     public void deleteBar(String barId) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         deleteWithDependents(bar);
     }
@@ -348,7 +383,8 @@ public class BarService {
     public record LicenseFile(GridFsResource resource, String filename) {}
 
     public LicenseFile loadLicense(String barId) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         if (bar.getLicenseDocFileId() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Este bar no tiene licencia adjunta");
@@ -360,27 +396,36 @@ public class BarService {
     private static final String IMG_PATH = "/api/bars/images/";
 
     private BarAdminResponse toAdminResponse(Bar b, User owner) {
-        List<String> photos = (b.getPhotoFileIds() == null) ? List.of()
+        List<String> photos = (b.getPhotoFileIds() == null)
+                ? List.of()
                 : b.getPhotoFileIds().stream().map(id -> IMG_PATH + id).toList();
-        List<String> menus = (b.getMenuFileIds() == null) ? List.of()
+        List<String> menus = (b.getMenuFileIds() == null)
+                ? List.of()
                 : b.getMenuFileIds().stream().map(id -> IMG_PATH + id).toList();
-        String licenseUrl = b.getLicenseDocFileId() != null
-                ? "/api/admin/bars/" + b.getId() + "/license"
-                : null;
+        String licenseUrl = b.getLicenseDocFileId() != null ? "/api/admin/bars/" + b.getId() + "/license" : null;
         return new BarAdminResponse(
-                b.getId(), b.getUserId(), b.getName(), b.getDescription(), b.getAddress(),
-                b.getLatitude(), b.getLongitude(), b.getOwnerPhone(),
-                photos, menus,
-                b.getLicenseDocFilename(), licenseUrl, b.getStatus(),
+                b.getId(),
+                b.getUserId(),
+                b.getName(),
+                b.getDescription(),
+                b.getAddress(),
+                b.getLatitude(),
+                b.getLongitude(),
+                b.getOwnerPhone(),
+                photos,
+                menus,
+                b.getLicenseDocFilename(),
+                licenseUrl,
+                b.getStatus(),
                 owner != null ? owner.getName() : null,
                 owner != null ? owner.getEmail() : null,
                 computeAverage(b.getId()),
-                b.getCreatedAt()
-        );
+                b.getCreatedAt());
     }
 
     public BarResponse setStatus(String barId, Bar.Status status) {
-        Bar bar = barRepository.findById(barId)
+        Bar bar = barRepository
+                .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
         bar.setStatus(status);
         return BarResponse.from(barRepository.save(bar), null, computeAverage(bar.getId()));

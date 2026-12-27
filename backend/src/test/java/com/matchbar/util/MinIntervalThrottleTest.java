@@ -1,13 +1,12 @@
 package com.matchbar.util;
 
-import com.matchbar.TestClock;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.matchbar.TestClock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class MinIntervalThrottleTest {
 

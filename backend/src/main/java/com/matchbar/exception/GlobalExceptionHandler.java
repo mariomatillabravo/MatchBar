@@ -1,6 +1,8 @@
 package com.matchbar.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.HashMap;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -20,9 +22,6 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.util.HashMap;
-import java.util.Map;
-
 /**
  * Traduce excepciones a respuestas JSON con el código HTTP correcto. Los
  * errores del cliente devuelven 4xx con un mensaje legible; solo lo que no
@@ -41,8 +40,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, Object> body = ErrorResponses.body(HttpStatus.BAD_REQUEST, "Validación fallida");
         Map<String, String> fields = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(fe ->
-                fields.put(fe.getField(), fe.getDefaultMessage()));
+        ex.getBindingResult().getFieldErrors().forEach(fe -> fields.put(fe.getField(), fe.getDefaultMessage()));
         body.put("fields", fields);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
@@ -66,14 +64,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Map<String, Object>> handleMissingParam(MissingServletRequestParameterException ex) {
-        return ErrorResponses.of(HttpStatus.BAD_REQUEST,
-                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'");
+        return ErrorResponses.of(
+                HttpStatus.BAD_REQUEST, "Falta el parámetro obligatorio '" + ex.getParameterName() + "'");
     }
 
     @ExceptionHandler(MissingServletRequestPartException.class)
     public ResponseEntity<Map<String, Object>> handleMissingPart(MissingServletRequestPartException ex) {
-        return ErrorResponses.of(HttpStatus.BAD_REQUEST,
-                "Falta el campo obligatorio '" + ex.getRequestPartName() + "'");
+        return ErrorResponses.of(
+                HttpStatus.BAD_REQUEST, "Falta el campo obligatorio '" + ex.getRequestPartName() + "'");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

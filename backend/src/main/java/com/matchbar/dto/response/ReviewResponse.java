@@ -12,8 +12,7 @@ public record ReviewResponse(
         Integer ratingPrice,
         Double average,
         String comment,
-        Instant createdAt
-) {
+        Instant createdAt) {
     public static ReviewResponse from(Review r) {
         double avg = (r.getRatingAtmosphere() + r.getRatingFood() + r.getRatingPrice()) / 3.0;
         return new ReviewResponse(
@@ -25,7 +24,6 @@ public record ReviewResponse(
                 r.getRatingPrice(),
                 Math.round(avg * 10) / 10.0,
                 r.getComment(),
-                r.getCreatedAt()
-        );
+                r.getCreatedAt());
     }
 }

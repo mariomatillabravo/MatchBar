@@ -18,10 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
@@ -76,8 +76,14 @@ fun BarDetailScreen(
 
     LaunchedEffect(barId) { vm.load(barId) }
     LaunchedEffect(state.info, state.error) {
-        state.info?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
-        state.error?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
+        state.info?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
+        state.error?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
     }
 
     val favScale by animateFloatAsState(
@@ -100,12 +106,21 @@ fun BarDetailScreen(
                     if (currentRole == Role.USER && state.bar != null) {
                         IconButton(onClick = vm::toggleFavorite) {
                             Icon(
-                                if (state.isFavorite) Icons.Filled.Favorite
-                                else Icons.Filled.FavoriteBorder,
+                                if (state.isFavorite) {
+                                    Icons.Filled.Favorite
+                                } else {
+                                    Icons.Filled.FavoriteBorder
+                                },
                                 contentDescription = "Favorito",
-                                tint = if (state.isFavorite) MaterialTheme.colorScheme.error
-                                else LocalContentColor.current,
-                                modifier = Modifier.graphicsLayer { scaleX = favScale; scaleY = favScale }
+                                tint = if (state.isFavorite) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    LocalContentColor.current
+                                },
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = favScale
+                                    scaleY = favScale
+                                }
                             )
                         }
                     }
@@ -115,8 +130,10 @@ fun BarDetailScreen(
     ) { padding ->
         when {
             state.loading -> LoadingBox(Modifier.padding(padding))
+
             state.bar == null && state.error != null ->
                 ErrorBox(state.error!!, onRetry = { vm.load(barId) }, modifier = Modifier.padding(padding))
+
             state.bar != null -> {
                 val bar = state.bar!!
                 Column(
@@ -146,9 +163,12 @@ fun BarDetailScreen(
                                     Spacer(Modifier.height(12.dp))
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Place, null,
+                                    Icon(
+                                        Icons.Filled.Place,
+                                        null,
                                         tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(18.dp))
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                     Spacer(Modifier.width(8.dp))
                                     Text(bar.address, style = MaterialTheme.typography.bodyMedium)
                                 }
@@ -158,17 +178,22 @@ fun BarDetailScreen(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier.clickable {
-                                            context.startActivity(
-                                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
                                         }
                                     ) {
-                                        Icon(Icons.Filled.Phone, null,
+                                        Icon(
+                                            Icons.Filled.Phone,
+                                            null,
                                             tint = MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(18.dp))
+                                            modifier = Modifier.size(18.dp)
+                                        )
                                         Spacer(Modifier.width(8.dp))
-                                        Text(phone, style = MaterialTheme.typography.bodyMedium,
+                                        Text(
+                                            phone,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary)
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
                                     }
                                 }
                             }
@@ -183,22 +208,34 @@ fun BarDetailScreen(
                                 onClick = { showMenu = true },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.AutoMirrored.Filled.MenuBook, null,
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.MenuBook,
+                                        null,
                                         tint = MaterialTheme.colorScheme.secondary,
-                                        modifier = Modifier.size(26.dp))
+                                        modifier = Modifier.size(26.dp)
+                                    )
                                     Spacer(Modifier.width(14.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text("Ver carta",
+                                        Text(
+                                            "Ver carta",
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold)
-                                        Text("Toca para ver la carta del bar",
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            "Toca para ver la carta del bar",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
-                                        tint = MaterialTheme.colorScheme.primary)
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                        null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
                                 }
                             }
                         }
@@ -210,19 +247,26 @@ fun BarDetailScreen(
                         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.SportsSoccer, null,
+                                    Icon(
+                                        Icons.Filled.SportsSoccer,
+                                        null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp))
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Partidos que retransmite",
+                                    Text(
+                                        "Partidos que retransmite",
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold)
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                                 Spacer(Modifier.height(10.dp))
                                 if (state.matches.isEmpty()) {
-                                    Text("Este bar no tiene partidos programados por ahora.",
+                                    Text(
+                                        "Este bar no tiene partidos programados por ahora.",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 } else {
                                     state.matches.forEachIndexed { i, m ->
                                         if (i > 0) Spacer(Modifier.height(8.dp))
@@ -250,15 +294,19 @@ fun BarDetailScreen(
                     }
 
                     Spacer(Modifier.height(24.dp))
-                    Text("Valoraciones (${state.reviews.size})",
+                    Text(
+                        "Valoraciones (${state.reviews.size})",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold)
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(8.dp))
 
                     if (state.reviews.isEmpty()) {
-                        Text("Aún no hay valoraciones. ¡Sé el primero!",
+                        Text(
+                            "Aún no hay valoraciones. ¡Sé el primero!",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     } else {
                         state.reviews.forEachIndexed { i, r ->
                             Appear(indexForStagger = i) { ReviewRow(r) }
@@ -316,7 +364,8 @@ private fun ZoomableImage(model: Any?, modifier: Modifier = Modifier) {
                 detectTapGestures(
                     onDoubleTap = {
                         if (scale > 1f) {
-                            scale = 1f; offset = Offset.Zero
+                            scale = 1f
+                            offset = Offset.Zero
                         } else {
                             scale = 2.5f
                         }
@@ -348,11 +397,7 @@ private fun ZoomableImage(model: Any?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MenuViewerDialog(
-    urls: List<String>,
-    onImageClick: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
+private fun MenuViewerDialog(urls: List<String>, onImageClick: (String) -> Unit, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -432,8 +477,11 @@ private fun PhotoCarousel(urls: List<String>, onImageClick: (String) -> Unit) {
                             .size(if (selected) 9.dp else 7.dp)
                             .clip(CircleShape)
                             .background(
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.outlineVariant
+                                }
                             )
                     )
                 }
@@ -473,8 +521,11 @@ private fun RatingHeader(rating: Double?, reviewCount: Int) {
                 StarsRow(rating ?: 0.0)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (reviewCount == 0) "Sin valoraciones todavía"
-                    else "$reviewCount ${if (reviewCount == 1) "valoración" else "valoraciones"}",
+                    if (reviewCount == 0) {
+                        "Sin valoraciones todavía"
+                    } else {
+                        "$reviewCount ${if (reviewCount == 1) "valoración" else "valoraciones"}"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -510,9 +561,11 @@ private fun ReviewForm(
 
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Deja tu valoración",
+            Text(
+                "Deja tu valoración",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold)
+                fontWeight = FontWeight.Bold
+            )
             Spacer(Modifier.height(8.dp))
             StarSelector("Ambiente", atmosphere) { atmosphere = it }
             StarSelector("Comida", food) { food = it }
@@ -534,9 +587,14 @@ private fun ReviewForm(
                 modifier = Modifier.align(Alignment.End)
             ) {
                 if (submitting) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary)
-                } else Text("Enviar")
+                    CircularProgressIndicator(
+                        Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text("Enviar")
+                }
             }
         }
     }
@@ -544,8 +602,10 @@ private fun ReviewForm(
 
 @Composable
 private fun StarSelector(label: String, value: Int, onChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+    ) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         for (i in 1..5) {
             val selected = i <= value
@@ -559,7 +619,10 @@ private fun StarSelector(label: String, value: Int, onChange: (Int) -> Unit) {
                     if (selected) Icons.Filled.Star else Icons.Filled.StarBorder,
                     contentDescription = "$i",
                     tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale }
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
                 )
             }
         }
@@ -591,9 +654,12 @@ private fun MatchRow(match: Match) {
         }
         Spacer(Modifier.width(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Schedule, null,
+            Icon(
+                Icons.Filled.Schedule,
+                null,
                 modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.primary)
+                tint = MaterialTheme.colorScheme.primary
+            )
             Spacer(Modifier.width(4.dp))
             Text(
                 formatKickoff(match.kickoffAt),
@@ -625,8 +691,12 @@ private fun ReviewRow(r: Review) {
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(r.userName, fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    r.userName,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -634,12 +704,19 @@ private fun ReviewRow(r: Review) {
                         .background(MaterialTheme.colorScheme.secondaryContainer)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Filled.Star, null, modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Icon(
+                        Icons.Filled.Star,
+                        null,
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                     Spacer(Modifier.width(2.dp))
-                    Text("%.1f".format(r.average), style = MaterialTheme.typography.labelMedium,
+                    Text(
+                        "%.1f".format(r.average),
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
             }
             r.comment?.let {
@@ -647,9 +724,11 @@ private fun ReviewRow(r: Review) {
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(8.dp))
-            Text("Ambiente ${r.ratingAtmosphere} · Comida ${r.ratingFood} · Precio ${r.ratingPrice}",
+            Text(
+                "Ambiente ${r.ratingAtmosphere} · Comida ${r.ratingFood} · Precio ${r.ratingPrice}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

@@ -16,18 +16,28 @@ public record BarResponse(
         String ownerPhone,
         Bar.Status status,
         Double distanceMeters,
-        Double averageRating
-) {
+        Double averageRating) {
     private static final String IMG_PATH = "/api/bars/images/";
 
     public static BarResponse from(Bar b, Double distance, Double avgRating) {
-        List<String> photos = (b.getPhotoFileIds() == null) ? List.of()
+        List<String> photos = (b.getPhotoFileIds() == null)
+                ? List.of()
                 : b.getPhotoFileIds().stream().map(id -> IMG_PATH + id).toList();
-        List<String> menus = (b.getMenuFileIds() == null) ? List.of()
+        List<String> menus = (b.getMenuFileIds() == null)
+                ? List.of()
                 : b.getMenuFileIds().stream().map(id -> IMG_PATH + id).toList();
-        return new BarResponse(b.getId(), b.getName(), b.getDescription(),
-                b.getAddress(), b.getLatitude(), b.getLongitude(),
-                photos, menus, b.getOwnerPhone(),
-                b.getStatus(), distance, avgRating);
+        return new BarResponse(
+                b.getId(),
+                b.getName(),
+                b.getDescription(),
+                b.getAddress(),
+                b.getLatitude(),
+                b.getLongitude(),
+                photos,
+                menus,
+                b.getOwnerPhone(),
+                b.getStatus(),
+                distance,
+                avgRating);
     }
 }

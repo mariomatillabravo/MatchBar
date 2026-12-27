@@ -21,8 +21,11 @@ fun LoadingBox(modifier: Modifier = Modifier, message: String? = null) {
             BrandBadge(size = 64.dp, pulse = true)
             message?.let {
                 Spacer(Modifier.height(16.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

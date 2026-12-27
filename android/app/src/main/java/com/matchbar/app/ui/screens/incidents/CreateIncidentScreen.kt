@@ -98,20 +98,16 @@ class IncidentViewModel(private val api: MatchBarApi) : ViewModel() {
         return MultipartBody.Part.createFormData("photos", filename, body)
     }
 
-    private fun queryDisplayName(context: Context, uri: Uri): String? {
-        return context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+    private fun queryDisplayName(context: Context, uri: Uri): String? =
+        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
             val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
         }
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateIncidentScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onBack: () -> Unit
-) {
+fun CreateIncidentScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onBack: () -> Unit) {
     val vm: IncidentViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
     val context = LocalContext.current
@@ -220,7 +216,8 @@ fun CreateIncidentScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                Icons.Filled.Close, "Quitar foto",
+                                                Icons.Filled.Close,
+                                                "Quitar foto",
                                                 tint = Color.White,
                                                 modifier = Modifier.size(16.dp)
                                             )
