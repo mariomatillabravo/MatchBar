@@ -42,6 +42,8 @@ ktlint rules live in `android/build.gradle.kts`, not in `.editorconfig`: Gradle 
 
 ### CI and secret scanning
 
+`main` is protected by a GitHub ruleset: changes land only through a PR with the three CI jobs green, and force pushes are blocked. The ruleset matches the jobs by name, so renaming one in `ci.yml` means updating the ruleset too.
+
 `.github/workflows/ci.yml` runs on every PR and push to `main`: backend `./mvnw verify` (tests and format), Android `spotlessCheck assembleDebug testDebugUnitTest`, and gitleaks over the full git history (`.gitleaks.toml` adds a football-data token rule). `.gitleaksignore` lists only already-rotated historical findings — never add a live secret there; rotate it instead.
 
 Backend runs on `http://localhost:8080`. Admin panel at `/admin.html`. Swagger UI at `/swagger-ui.html` only in the `dev` profile (or `SWAGGER_ENABLED=true`). CORS is closed by default (`CORS_ALLOWED_ORIGINS`); the admin panel is same-origin.

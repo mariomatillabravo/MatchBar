@@ -87,7 +87,7 @@ estilo. Después, los errores que la revisión del 22/12/2026 encontró en el c�
 actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
 
 - [x] **1.1 Formato automático** (S). Spotless con palantir-java-format en el backend y ktlint en Android, comprobados en la CI. Un único PR que solo reformatea, sin lógica, para no mezclar diffs.
-- [ ] **1.2 Repositorio protegido** (S). Hoy se puede hacer push directo a `main` o fusionar con la CI en rojo.
+- [x] **1.2 Repositorio protegido** (S). Hoy se puede hacer push directo a `main` o fusionar con la CI en rojo.
   - Reglas para `main`: PR obligatorio, los tres trabajos de la CI en verde y sin `force push`. Exigir la aprobación de otra persona cuando haya quien revise.
   - Borrar las ramas al fusionarlas. El punto 0.2 se quedó fuera de `main` porque su PR se fusionó en una rama que ya se había integrado.
   - Activar secret scanning con push protection y las alertas de Dependabot.
@@ -356,13 +356,13 @@ push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 | MCP: para quién | Para los usuarios, no para administrar: primero aficionados y después dueños de bar | 27/12/2026 | 5.10, 8.5, 8.6 |
 | MCP: qué puede hacer | Informar sin cuenta; con cuenta, favoritos (aficionado) y programar o quitar partidos (dueño). Nunca borrar cuentas, bares ni reseñas | 27/12/2026 | 5.10, 8.5, 8.6 |
 | MCP: confirmación | La pide MatchBar, no la IA: una para programar y dos para quitar. Sin ella no hay cambio | 27/12/2026 | 8.6 |
+| Licencia del repositorio | Todos los derechos reservados: el código se puede leer, pero no reutilizar | 27/12/2026 | 1.2 |
 | Uso de football-data.org | Se usa también en la app publicada y en el MCP: han contestado que la API es pública y de uso libre. La atribución de 6.4 se mantiene | 27/12/2026 | 3.3, 5.10, 6.4 |
 
 ### Pendientes
 
 | Decisión | Recomendación | Puntos afectados |
 |---|---|---|
-| Licencia del repositorio | Decidir si el código es abierto (p. ej. MIT) o si se reservan los derechos: el repo es público y hoy no dice nada | 1.2 |
 | Alojamiento | VPS (API + Caddy) y MongoDB Atlas en un plan de pago | 3.1 |
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
 | Seguimiento de errores | Sentry para backend y app, en la región de la UE | 3.8 |

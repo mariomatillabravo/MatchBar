@@ -70,22 +70,57 @@ matchbar/
 
 ## Cómo arrancar el backend
 
-Guía completa en [EJECUTAR.MD](EJECUTAR.MD). En resumen:
+La primera vez, crea el fichero de configuración:
 
 ```bash
-cp .env.example .env        # rellena contraseñas y JWT_SECRET (ver comentarios)
+cp .env.example .env
+openssl rand -hex 24      # MONGO_ROOT_PASSWORD y MONGO_APP_PASSWORD (uno para cada una)
+openssl rand -base64 48   # JWT_SECRET
+```
+
+Rellena esas tres variables en `.env` y, para tener datos de prueba en tu máquina, pon
+`SPRING_PROFILES_ACTIVE=dev`. Después:
+
+```bash
 docker compose up --build   # MongoDB 7 + API en http://localhost:8080
 ```
+
+`--build` solo hace falta la primera vez y cuando cambia el backend. Para empezar de
+cero, `docker compose down -v` **borra la base de datos**.
 
 Los secretos se leen **solo** de variables de entorno (`.env`, fuera de git) y la API
 no arranca sin `JWT_SECRET`. Hay dos perfiles:
 
 - `prod` (por defecto): sin datos de prueba. El primer admin se crea con
   `MATCHBAR_ADMIN_EMAIL` / `MATCHBAR_ADMIN_PASSWORD`.
-- `dev`: siembra los usuarios de prueba de la tabla siguiente. Solo para tu máquina.
+- `dev`: siembra los usuarios de prueba de la tabla siguiente. Solo para tu máquina,
+  nunca en un servidor.
 
 Swagger UI (solo perfil `dev`) en `http://localhost:8080/swagger-ui.html` y panel admin en
 `http://localhost:8080/admin.html`.
+
+### Con Maven, sin construir la imagen
+
+Solo necesitas el JDK 21: el wrapper descarga y verifica Maven. El perfil `dev` lee el
+`.env` de la raíz.
+
+```bash
+docker compose up -d mongo
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev   # en PowerShell: .\mvnw.cmd
+```
+
+Los tests y la comprobación del formato, `./mvnw verify`, no necesitan MongoDB.
+
+### En un servidor, con HTTPS
+
+Con un dominio que apunte al servidor y los puertos 80 y 443 abiertos, define en `.env`
+`MATCHBAR_DOMAIN`, `MATCHBAR_ADMIN_EMAIL` y `MATCHBAR_ADMIN_PASSWORD`, y deja
+`SPRING_PROFILES_ACTIVE=prod`. Caddy obtiene y renueva el certificado:
+
+```bash
+docker compose --profile tls up -d --build
+```
 
 ### Usuarios de prueba (solo perfil dev)
 
@@ -216,3 +251,11 @@ su estado, está en [docs/PLAN-PRODUCCION.md](docs/PLAN-PRODUCCION.md).
 - Roberto Fernández Picatoste
 - Roberto Asperilla Rabadán
 - Mario Matilla Bravo
+
+---
+
+## Licencia y seguridad
+
+El código se puede consultar, pero no reutilizar sin permiso: todos los derechos
+reservados ([LICENSE](LICENSE)). Para avisar de un fallo de seguridad, sigue
+[SECURITY.md](SECURITY.md).
