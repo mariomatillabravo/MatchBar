@@ -258,7 +258,7 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - DTOs propios, sin el teléfono del dueño (`ownerPhone`) ni el nombre de quien escribe cada reseña.
   - Las reseñas y las descripciones las escriben desconocidos y pueden llevar instrucciones dirigidas a la IA: entregarlas marcadas como texto de terceros y con longitud máxima.
   - Tests de cada herramienta, una prueba real desde Claude contra staging y una guía corta en el README para conectarlo.
-  - Necesita 3.10, 5.1, 5.6, 5.7, 5.9 y el permiso de football-data.org (ver [Pendientes](#pendientes)).
+  - Necesita 3.10, 5.1, 5.6, 5.7 y 5.9.
 
 **Hecho cuando:** la app trabaja contra `/api/v1`, la sesión se renueva sola o lleva al login, el mapa usa un proveedor autorizado, ninguna respuesta crece sin límite con los datos y una IA conectada por MCP responde dónde ver un partido.
 
@@ -356,12 +356,12 @@ push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 | MCP: para quién | Para los usuarios, no para administrar: primero aficionados y después dueños de bar | 27/12/2026 | 5.10, 8.5, 8.6 |
 | MCP: qué puede hacer | Informar sin cuenta; con cuenta, favoritos (aficionado) y programar o quitar partidos (dueño). Nunca borrar cuentas, bares ni reseñas | 27/12/2026 | 5.10, 8.5, 8.6 |
 | MCP: confirmación | La pide MatchBar, no la IA: una para programar y dos para quitar. Sin ella no hay cambio | 27/12/2026 | 8.6 |
+| Uso de football-data.org | Se usa también en la app publicada y en el MCP: han contestado que la API es pública y de uso libre. La atribución de 6.4 se mantiene | 27/12/2026 | 3.3, 5.10, 6.4 |
 
 ### Pendientes
 
 | Decisión | Recomendación | Puntos afectados |
 |---|---|---|
-| Uso de football-data.org | Preguntarles por escrito si el plan gratuito vale para una app pública: en 2015 decían que solo para uso no comercial, y sus condiciones actuales no lo aclaran. Preguntar también si sus datos se pueden ofrecer a través de una IA (MCP). **Han contestado que sí** (anotado el 27/12/2026); antes de darla por tomada, guardar la respuesta y comprobar que cubre los dos usos | 3.3, 5.10 |
 | Licencia del repositorio | Decidir si el código es abierto (p. ej. MIT) o si se reservan los derechos: el repo es público y hoy no dice nada | 1.2 |
 | Alojamiento | VPS (API + Caddy) y MongoDB Atlas en un plan de pago | 3.1 |
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
