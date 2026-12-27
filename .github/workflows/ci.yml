@@ -13,6 +13,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Los nombres de los tres trabajos son comprobaciones obligatorias en las reglas de
+# main (GitHub > Settings > Rules). Si cambias uno, cámbialo también allí: si no,
+# ningún PR se podrá fusionar.
 jobs:
   backend:
     name: Backend (compilación y tests)
