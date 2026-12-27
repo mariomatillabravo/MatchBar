@@ -21,12 +21,12 @@ el estado real del plan.
 | 2 | Base de calidad: que la CI vigile estilo, tests y dependencias | 3–6 semanas |
 | 3 | Entorno real: staging, despliegue continuo, observabilidad y copias | 2–4 semanas |
 | 4 | Datos y rendimiento | 1–3 semanas |
-| 5 | API v1 y app, función a función | 4–8 semanas |
+| 5 | API v1 y app, función a función | 5–9 semanas |
 | 6 | Requisitos para publicar en Google Play | 2–5 semanas |
 | 7 | Lanzamiento | 2–3 semanas, más 2 de prueba cerrada |
 | 8 | Escalado y madurez | según métricas |
 
-Orientativo, sumando los tamaños: entre 15 y 31 semanas de trabajo de una persona
+Orientativo, sumando los tamaños: entre 16 y 33 semanas de trabajo de una persona
 hasta la 1.0. Con tres personas repartidas por áreas (ver
 [Forma de trabajo](#forma-de-trabajo)), bastante menos.
 
@@ -251,8 +251,16 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Número de bares que emiten cada partido, contado en una sola consulta para toda la lista.
   - Importancia de los equipos, para elegir el partido destacado y el que enseña la hoja de un bar. Decidir de dónde sale: una lista propia y corta es lo más sencillo.
   - Buscador de bares y equipos por nombre, desde la lupa del mapa, con un máximo de resultados.
+- [ ] **5.10 MCP para aficionados: informar** (M). Un servidor MCP permite que la IA de cada persona (Claude, ChatGPT...) consulte MatchBar: «¿dónde veo el Betis el sábado cerca de Triana?». La IA la pone y la paga quien pregunta; MatchBar solo publica una lista de herramientas.
+  - Cuatro herramientas, todas de solo lectura: `buscar_partidos`, `buscar_bares`, `bares_que_emiten` (un partido y una zona) y `ver_bar` (ficha, próximos partidos y reseñas).
+  - Dentro del backend, con Spring AI (la 2.0 es para Spring Boot 4.0 y 4.1; la 2.1, para 4.2). Las herramientas llaman a los mismos servicios que la API, así que heredan sus reglas y sus límites: solo bares aprobados y resultados acotados.
+  - Sin cuenta: estos datos, que en la API exigen token, pasan a ser públicos por esta vía. Límite de uso global además del límite por IP, porque muchas consultas llegan desde los servidores de la IA y comparten dirección.
+  - DTOs propios, sin el teléfono del dueño (`ownerPhone`) ni el nombre de quien escribe cada reseña.
+  - Las reseñas y las descripciones las escriben desconocidos y pueden llevar instrucciones dirigidas a la IA: entregarlas marcadas como texto de terceros y con longitud máxima.
+  - Tests de cada herramienta, una prueba real desde Claude contra staging y una guía corta en el README para conectarlo.
+  - Necesita 3.10, 5.1, 5.6, 5.7, 5.9 y el permiso de football-data.org (ver [Pendientes](#pendientes)).
 
-**Hecho cuando:** la app trabaja contra `/api/v1`, la sesión se renueva sola o lleva al login, el mapa usa un proveedor autorizado y ninguna respuesta crece sin límite con los datos.
+**Hecho cuando:** la app trabaja contra `/api/v1`, la sesión se renueva sola o lleva al login, el mapa usa un proveedor autorizado, ninguna respuesta crece sin límite con los datos y una IA conectada por MCP responde dónde ver un partido.
 
 ---
 
@@ -315,6 +323,20 @@ VPS. Para pasar a varias instancias y madurar el producto:
 - [ ] **8.3 Caché** (S). Competiciones y equipos cambian como mucho cada 12 horas: caché Caffeine en el backend y `ETag` en las respuestas públicas.
 - [ ] **8.4 Panel de administración más seguro** (M). Segundo factor (TOTP) para las cuentas ADMIN y registro de auditoría (quién aprobó, rechazó o borró qué y cuándo), útil ante cualquier reclamación de un bar.
 
+El MCP de 5.10 crece aquí con las acciones. No depende de las métricas: se puede
+abordar en cuanto la 1.0 esté publicada.
+
+- [ ] **8.5 MCP para aficionados: cuenta y favoritos** (L). `mis_favoritos`, `guardar_favorito` y `quitar_favorito`, solo para el rol `USER`, como en la app.
+  - Inicio de sesión con OAuth en una página de MatchBar: la IA nunca ve la contraseña. Consultar sigue sin exigir cuenta.
+  - Permisos propios del MCP: su token solo sirve para estas herramientas, no para el resto de la API, y se corta al cambiar la contraseña o al suspender la cuenta (`tokenVersion` y `enabled`, de 5.3).
+  - Una opción en la app para ver las IA conectadas y desconectarlas, y la política de privacidad al día.
+  - Necesita 5.3 y 5.10.
+- [ ] **8.6 MCP para dueños de bar: programar partidos** (M). `mis_partidos`, `programar_partidos` y `quitar_partidos`, solo para el rol `BAR` y solo sobre su propio bar: «programa todos los partidos del Betis de enero».
+  - Quien pide la confirmación es MatchBar, no la IA (*elicitation* en MCP): el dueño ve la lista exacta de partidos y nada cambia hasta que acepta. Una confirmación para programar y dos para quitar.
+  - Si la IA conectada no puede mostrar ese aviso, el cambio no se hace y se remite al dueño a la app. Comprobarlo en Claude y en ChatGPT antes de anunciarlo.
+  - Máximo de partidos por petición, y tests de que sin confirmación no cambia nada.
+  - Necesita 8.5.
+
 Fuera de este plan, porque son producto y no paso a producción: notificaciones
 push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 
@@ -331,12 +353,15 @@ push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 | Administración | Solo en el panel web; se quita de la app | 22/12/2026 | 1.11 |
 | Escudos de los equipos | De momento no se muestran, solo los nombres: usarlos exige permiso de sus titulares | 22/12/2026 | 4.4 |
 | Diseño visual | La propuesta C, con el verde como color de la marca. Colores, tipografía, pantallas y animaciones, en [DISENO.md](DISENO.md) | 26/12/2026 | 5.5, 5.6, 5.9, 6.6 |
+| MCP: para quién | Para los usuarios, no para administrar: primero aficionados y después dueños de bar | 27/12/2026 | 5.10, 8.5, 8.6 |
+| MCP: qué puede hacer | Informar sin cuenta; con cuenta, favoritos (aficionado) y programar o quitar partidos (dueño). Nunca borrar cuentas, bares ni reseñas | 27/12/2026 | 5.10, 8.5, 8.6 |
+| MCP: confirmación | La pide MatchBar, no la IA: una para programar y dos para quitar. Sin ella no hay cambio | 27/12/2026 | 8.6 |
 
 ### Pendientes
 
 | Decisión | Recomendación | Puntos afectados |
 |---|---|---|
-| Uso de football-data.org | Preguntarles por escrito si el plan gratuito vale para una app pública: en 2015 decían que solo para uso no comercial, y sus condiciones actuales no lo aclaran | 3.3 |
+| Uso de football-data.org | Preguntarles por escrito si el plan gratuito vale para una app pública: en 2015 decían que solo para uso no comercial, y sus condiciones actuales no lo aclaran. Preguntar también si sus datos se pueden ofrecer a través de una IA (MCP). **Han contestado que sí** (anotado el 27/12/2026); antes de darla por tomada, guardar la respuesta y comprobar que cubre los dos usos | 3.3, 5.10 |
 | Licencia del repositorio | Decidir si el código es abierto (p. ej. MIT) o si se reservan los derechos: el repo es público y hoy no dice nada | 1.2 |
 | Alojamiento | VPS (API + Caddy) y MongoDB Atlas en un plan de pago | 3.1 |
 | Dominio | Uno propio: `api.` para la API y el dominio raíz para las páginas legales | 3.4, 6.2, 6.4, 7.1 |
