@@ -66,9 +66,13 @@ fun NearbyBarsScreen(
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             when {
                 state.loading -> LoadingBox(Modifier.weight(1f))
-                state.error != null -> ErrorBox(state.error!!,
+
+                state.error != null -> ErrorBox(
+                    state.error!!,
                     onRetry = vm::loadLocationAndBars,
-                    modifier = Modifier.weight(1f))
+                    modifier = Modifier.weight(1f)
+                )
+
                 else -> {
                     val centerLat = state.userLat ?: NearbyBarsViewModel.DEFAULT_LAT
                     val centerLng = state.userLng ?: NearbyBarsViewModel.DEFAULT_LNG
@@ -123,8 +127,11 @@ fun NearbyBarsScreen(
                     Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
                         HorizontalDivider()
                         Text(
-                            if (state.bars.isEmpty()) "Ningún bar retransmite este partido"
-                            else "${state.bars.size} bares retransmiten este partido",
+                            if (state.bars.isEmpty()) {
+                                "Ningún bar retransmite este partido"
+                            } else {
+                                "${state.bars.size} bares retransmiten este partido"
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
@@ -172,19 +179,29 @@ private fun BarRow(bar: Bar, selected: Boolean, onClick: () -> Unit) {
     ElevatedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = if (selected) CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ) else CardDefaults.elevatedCardColors()
+        colors = if (selected) {
+            CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        } else {
+            CardDefaults.elevatedCardColors()
+        }
     ) {
         Row(
             modifier = Modifier.padding(12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(bar.name, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-                Text(bar.address, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    bar.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    bar.address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(modifier = Modifier.padding(top = 6.dp)) {
                     bar.distanceMeters?.let {
                         Text("📍 ${it.toInt()} m", style = MaterialTheme.typography.labelSmall)
@@ -198,8 +215,11 @@ private fun BarRow(bar: Bar, selected: Boolean, onClick: () -> Unit) {
             Icon(
                 Icons.Filled.Place,
                 contentDescription = "Ver en el mapa",
-                tint = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
         }
     }

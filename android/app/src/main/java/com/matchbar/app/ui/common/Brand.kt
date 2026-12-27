@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.matchbar.app.R
 import kotlinx.coroutines.delay
 
-/**
+/*
  * Componentes y animaciones de marca reutilizables.
  * Centralizamos aquí lo "vistoso" para mantener coherencia en toda la app.
  */
@@ -47,11 +47,7 @@ fun brandGradient(): Brush = Brush.linearGradient(
  * Pásale un índice para conseguir un efecto en cascada en listas.
  */
 @Composable
-fun Appear(
-    indexForStagger: Int = 0,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
+fun Appear(indexForStagger: Int = 0, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay((indexForStagger.coerceAtMost(8) * 60).toLong())
@@ -72,11 +68,7 @@ fun Appear(
 
 /** Insignia de marca: balón sobre un círculo en degradado. Con pulso opcional. */
 @Composable
-fun BrandBadge(
-    modifier: Modifier = Modifier,
-    size: Dp = 88.dp,
-    pulse: Boolean = false
-) {
+fun BrandBadge(modifier: Modifier = Modifier, size: Dp = 88.dp, pulse: Boolean = false) {
     val infinite = rememberInfiniteTransition(label = "badge")
     val pulseScale by infinite.animateFloat(
         initialValue = 1f,
@@ -113,11 +105,7 @@ fun BrandBadge(
  * coherencia visual en la pantalla de login.
  */
 @Composable
-fun BrandLogo(
-    modifier: Modifier = Modifier,
-    size: Dp = 120.dp,
-    pulse: Boolean = false
-) {
+fun BrandLogo(modifier: Modifier = Modifier, size: Dp = 120.dp, pulse: Boolean = false) {
     val infinite = rememberInfiniteTransition(label = "logo")
     val pulseScale by infinite.animateFloat(
         initialValue = 1f,
@@ -156,16 +144,22 @@ fun GradientButton(
 
     Box(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .background(
-                if (enabled) brandGradient()
-                else Brush.linearGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surfaceVariant,
-                        MaterialTheme.colorScheme.surfaceVariant
+                if (enabled) {
+                    brandGradient()
+                } else {
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            MaterialTheme.colorScheme.surfaceVariant
+                        )
                     )
-                )
+                }
             )
             .clickable(
                 interactionSource = interaction,
@@ -179,7 +173,9 @@ fun GradientButton(
     ) {
         if (loading) {
             CircularProgressIndicator(
-                Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White
+                Modifier.size(22.dp),
+                strokeWidth = 2.dp,
+                color = Color.White
             )
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -227,6 +223,9 @@ fun Modifier.bounceClick(onClick: () -> Unit): Modifier = composed {
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "bounce")
     this
-        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
         .clickable(interactionSource = interaction, indication = null, onClick = onClick)
 }

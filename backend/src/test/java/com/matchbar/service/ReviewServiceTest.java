@@ -1,5 +1,13 @@
 package com.matchbar.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.matchbar.dto.request.ReviewRequest;
 import com.matchbar.dto.response.ReviewResponse;
 import com.matchbar.entity.Bar;
@@ -8,19 +16,10 @@ import com.matchbar.exception.ApiException;
 import com.matchbar.repository.BarRepository;
 import com.matchbar.repository.ReviewRepository;
 import com.matchbar.repository.UserRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 class ReviewServiceTest {
 
@@ -33,8 +32,12 @@ class ReviewServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(userRepository.findById("u1")).thenReturn(Optional.of(
-                User.builder().id("u1").name("Mario").role(User.Role.USER).build()));
+        when(userRepository.findById("u1"))
+                .thenReturn(Optional.of(User.builder()
+                        .id("u1")
+                        .name("Mario")
+                        .role(User.Role.USER)
+                        .build()));
     }
 
     @Test

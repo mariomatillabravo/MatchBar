@@ -9,11 +9,10 @@ import com.matchbar.repository.UserRepository;
 import com.matchbar.security.JwtTokenProvider;
 import com.matchbar.security.LoginAttemptGuard;
 import com.matchbar.util.Emails;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
-import java.util.UUID;
 
 @Service
 public class AuthService {
@@ -25,8 +24,11 @@ public class AuthService {
     /** Hash con el que se compara cuando el email no existe (ver login). */
     private final String dummyPasswordHash;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       JwtTokenProvider tokenProvider, LoginAttemptGuard loginAttempts) {
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtTokenProvider tokenProvider,
+            LoginAttemptGuard loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;

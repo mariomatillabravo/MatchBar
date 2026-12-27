@@ -1,5 +1,12 @@
 package com.matchbar.config;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.matchbar.entity.User;
 import com.matchbar.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -9,20 +16,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 class AdminBootstrapTest {
 
     private static final String PASSWORD = "una-clave-larga-y-segura";
 
-    @Mock UserRepository userRepository;
-    @Mock PasswordEncoder passwordEncoder;
+    @Mock
+    UserRepository userRepository;
+
+    @Mock
+    PasswordEncoder passwordEncoder;
 
     @Test
     void creaElAdminCuandoNoHayNinguno() {
@@ -61,7 +64,8 @@ class AdminBootstrapTest {
     void contrasenaCortaImpideArrancar() {
         when(userRepository.existsByRole(User.Role.ADMIN)).thenReturn(false);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(
+                IllegalStateException.class,
                 () -> new AdminBootstrap(userRepository, passwordEncoder, "admin@matchbar.es", "corta").run(null));
         verify(userRepository, never()).save(any());
     }

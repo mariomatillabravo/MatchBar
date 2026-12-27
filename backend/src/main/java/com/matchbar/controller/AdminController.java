@@ -13,6 +13,10 @@ import com.matchbar.service.BarService;
 import com.matchbar.service.IncidentService;
 import com.matchbar.service.UserAdminService;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ContentDisposition;
@@ -22,11 +26,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -83,7 +82,8 @@ public class AdminController {
     }
 
     @PutMapping("/bars/{id}")
-    public ResponseEntity<BarAdminResponse> updateBar(@PathVariable String id, @Valid @RequestBody BarAdminUpdateRequest req) {
+    public ResponseEntity<BarAdminResponse> updateBar(
+            @PathVariable String id, @Valid @RequestBody BarAdminUpdateRequest req) {
         return ResponseEntity.ok(barService.adminUpdate(id, req));
     }
 
@@ -114,9 +114,10 @@ public class AdminController {
     }
 
     @PutMapping("/users/{id}")
-    public ResponseEntity<UserAdminResponse> updateUser(@PathVariable String id,
-                                                        @Valid @RequestBody UserAdminUpdateRequest req,
-                                                        @AuthenticationPrincipal UserPrincipal me) {
+    public ResponseEntity<UserAdminResponse> updateUser(
+            @PathVariable String id,
+            @Valid @RequestBody UserAdminUpdateRequest req,
+            @AuthenticationPrincipal UserPrincipal me) {
         return ResponseEntity.ok(userAdminService.update(id, req, me.getId()));
     }
 
@@ -132,8 +133,8 @@ public class AdminController {
     }
 
     @GetMapping("/incidents/{id}/photos/{fileId}")
-    public ResponseEntity<InputStreamResource> incidentPhoto(@PathVariable String id,
-                                                             @PathVariable String fileId) throws IOException {
+    public ResponseEntity<InputStreamResource> incidentPhoto(@PathVariable String id, @PathVariable String fileId)
+            throws IOException {
         return ImageResponses.privateImage(incidentService.loadPhoto(id, fileId));
     }
 

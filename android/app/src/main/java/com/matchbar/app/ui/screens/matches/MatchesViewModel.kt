@@ -28,7 +28,9 @@ class MatchesViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(MatchesUiState())
     val state: StateFlow<MatchesUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }

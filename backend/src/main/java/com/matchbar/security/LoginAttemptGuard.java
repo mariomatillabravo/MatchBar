@@ -1,13 +1,12 @@
 package com.matchbar.security;
 
 import com.matchbar.exception.ApiException;
+import java.time.Clock;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-
-import java.time.Clock;
-import java.time.Duration;
 
 /**
  * Bloquea temporalmente una cuenta tras varios intentos de login fallidos,
@@ -21,8 +20,9 @@ public class LoginAttemptGuard {
     private final FixedWindowRateLimiter failures;
 
     @Autowired
-    public LoginAttemptGuard(@Value("${matchbar.rate-limit.login-failures-per-account:5}") int maxFailures,
-                             @Value("${matchbar.rate-limit.login-lockout-minutes:15}") long lockoutMinutes) {
+    public LoginAttemptGuard(
+            @Value("${matchbar.rate-limit.login-failures-per-account:5}") int maxFailures,
+            @Value("${matchbar.rate-limit.login-lockout-minutes:15}") long lockoutMinutes) {
         this(maxFailures, Duration.ofMinutes(lockoutMinutes), Clock.systemUTC());
     }
 
@@ -34,7 +34,8 @@ public class LoginAttemptGuard {
     public void checkNotBlocked(String email) {
         if (failures.isLimited(email)) {
             long minutes = Math.max(1, (failures.retryAfter(email).toSeconds() + 59) / 60);
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS,
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS,
                     "Demasiados intentos fallidos. Vuelve a intentarlo en " + minutes + " min.");
         }
     }

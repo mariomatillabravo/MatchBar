@@ -30,8 +30,11 @@ public class EmailNormalizationMigration implements ApplicationRunner {
             String normalized = Emails.normalize(user.getEmail());
             if (userRepository.existsByEmail(normalized)) {
                 // Dos cuentas que solo se diferencian en mayúsculas: decide el admin.
-                log.warn("[EmailNormalization] No se normaliza {} (id {}): ya existe una cuenta con {}",
-                        user.getEmail(), user.getId(), normalized);
+                log.warn(
+                        "[EmailNormalization] No se normaliza {} (id {}): ya existe una cuenta con {}",
+                        user.getEmail(),
+                        user.getId(),
+                        normalized);
                 continue;
             }
             user.setEmail(normalized);

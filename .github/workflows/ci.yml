@@ -27,7 +27,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      # verify = compilar + tests. No necesita MongoDB (los tests usan mocks).
+      # verify = compilar + tests + formato (Spotless). No necesita MongoDB (los
+      # tests usan mocks).
       - run: ./mvnw -B verify
 
   android:
@@ -45,6 +46,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
+      # Formato (ktlint). Si falla: ./gradlew spotlessApply
+      - run: ./gradlew --no-daemon spotlessCheck
       # El runner ya trae el Android SDK (ANDROID_HOME).
       - run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
       # Release con R8 (sin firmar): detecta a tiempo reglas de ofuscación rotas

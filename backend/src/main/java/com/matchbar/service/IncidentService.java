@@ -6,15 +6,14 @@ import com.matchbar.entity.User;
 import com.matchbar.exception.ApiException;
 import com.matchbar.repository.IncidentRepository;
 import com.matchbar.repository.UserRepository;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -40,20 +39,22 @@ public class IncidentService {
         String cleanSubject = subject.trim();
         String cleanMessage = message.trim();
         if (cleanSubject.length() > MAX_SUBJECT_LENGTH) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "El asunto no puede superar los " + MAX_SUBJECT_LENGTH + " caracteres");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, "El asunto no puede superar los " + MAX_SUBJECT_LENGTH + " caracteres");
         }
         if (cleanMessage.length() > MAX_MESSAGE_LENGTH) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
                     "La descripción no puede superar los " + MAX_MESSAGE_LENGTH + " caracteres");
         }
-        List<MultipartFile> attached = photos == null ? List.of()
+        List<MultipartFile> attached = photos == null
+                ? List.of()
                 : photos.stream().filter(p -> p != null && !p.isEmpty()).toList();
         if (attached.size() > MAX_PHOTOS) {
-            throw new ApiException(HttpStatus.BAD_REQUEST,
-                    "Puedes adjuntar como máximo " + MAX_PHOTOS + " fotos");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Puedes adjuntar como máximo " + MAX_PHOTOS + " fotos");
         }
-        User user = userRepository.findByEmail(userEmail)
+        User user = userRepository
+                .findByEmail(userEmail)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
 
         // Solo se guardan las fotos cuando todo lo demás es válido: así un
@@ -76,13 +77,15 @@ public class IncidentService {
     }
 
     public List<IncidentResponse> listAll() {
-        return incidentRepository.findAllByOrderByCreatedAtDesc()
-                .stream().map(IncidentResponse::from).toList();
+        return incidentRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(IncidentResponse::from)
+                .toList();
     }
 
     /** Foto adjunta a una incidencia (solo para el panel de administración). */
     public GridFsResource loadPhoto(String incidentId, String fileId) {
-        Incident incident = incidentRepository.findById(incidentId)
+        Incident incident = incidentRepository
+                .findById(incidentId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Incidencia no encontrada"));
         if (incident.getPhotoFileIds() == null || !incident.getPhotoFileIds().contains(fileId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Imagen no encontrada");
@@ -91,7 +94,8 @@ public class IncidentService {
     }
 
     public IncidentResponse resolve(String id) {
-        Incident incident = incidentRepository.findById(id)
+        Incident incident = incidentRepository
+                .findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Incidencia no encontrada"));
         incident.setStatus(Incident.Status.RESOLVED);
         incident.setResolvedAt(Instant.now());
@@ -99,7 +103,8 @@ public class IncidentService {
     }
 
     public void delete(String id) {
-        Incident incident = incidentRepository.findById(id)
+        Incident incident = incidentRepository
+                .findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Incidencia no encontrada"));
         incidentRepository.delete(incident);
         if (incident.getPhotoFileIds() != null) incident.getPhotoFileIds().forEach(imageService::delete);

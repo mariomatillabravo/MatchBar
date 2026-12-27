@@ -4,11 +4,10 @@ import com.matchbar.entity.Competition;
 import com.matchbar.entity.Team;
 import com.matchbar.repository.CompetitionRepository;
 import com.matchbar.repository.TeamRepository;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/public")
@@ -25,8 +24,7 @@ public class PublicController {
 
     @GetMapping("/teams")
     public ResponseEntity<List<Team>> teams(@RequestParam(required = false) String competitionId) {
-        return ResponseEntity.ok(competitionId != null
-                ? teamRepository.findByCompetitionId(competitionId)
-                : teamRepository.findAll());
+        return ResponseEntity.ok(
+                competitionId != null ? teamRepository.findByCompetitionId(competitionId) : teamRepository.findAll());
     }
 }

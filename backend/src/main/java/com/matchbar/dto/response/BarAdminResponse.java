@@ -22,5 +22,4 @@ public record BarAdminResponse(
         String ownerName,
         String ownerEmail,
         Double averageRating,
-        Instant createdAt
-) {}
+        Instant createdAt) {}

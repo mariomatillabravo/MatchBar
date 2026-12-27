@@ -29,9 +29,7 @@ import com.matchbar.app.util.formatKickoff
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MatchesScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory
-) {
+fun MatchesScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory) {
     val vm: MatchesViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
 
@@ -43,7 +41,6 @@ fun MatchesScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
-
             // Filtros por competición
             if (state.competitions.isNotEmpty()) {
                 LazyRow(
@@ -70,8 +67,11 @@ fun MatchesScreen(
 
             when {
                 state.loading -> LoadingBox(message = "Cargando partidos…")
+
                 state.error != null -> ErrorBox(state.error!!, onRetry = vm::load)
+
                 state.matches.isEmpty() -> EmptyBox("No hay partidos para los filtros seleccionados")
+
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
@@ -112,7 +112,8 @@ private fun MatchCard(match: Match) {
                     )
                     Spacer(Modifier.weight(1f))
                     Icon(
-                        Icons.Filled.Schedule, null,
+                        Icons.Filled.Schedule,
+                        null,
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -142,7 +143,6 @@ private fun MatchCard(match: Match) {
                         modifier = Modifier.weight(1f)
                     )
                 }
-
             }
         }
     }

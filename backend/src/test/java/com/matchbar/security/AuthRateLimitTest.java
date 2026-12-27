@@ -1,5 +1,10 @@
 package com.matchbar.security;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.matchbar.TestSecrets;
 import com.matchbar.config.SecurityConfig;
 import com.matchbar.controller.AuthController;
@@ -8,27 +13,27 @@ import com.matchbar.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /** Límite de peticiones por IP en /api/auth/login (configurado a 3/min en este test). */
-@WebMvcTest(controllers = AuthController.class, properties = {
-        "matchbar.jwt.secret=" + TestSecrets.JWT_SECRET,
-        "matchbar.rate-limit.login-per-minute=3"})
+@WebMvcTest(
+        controllers = AuthController.class,
+        properties = {"matchbar.jwt.secret=" + TestSecrets.JWT_SECRET, "matchbar.rate-limit.login-per-minute=3"})
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class, JwtTokenProvider.class})
 class AuthRateLimitTest {
 
-    @Autowired MockMvc mvc;
-    @MockitoBean AuthService authService;
-    @MockitoBean UserRepository userRepository;
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    AuthService authService;
+
+    @MockitoBean
+    UserRepository userRepository;
 
     @Test
     void superarElLimiteDeLoginDevuelve429SoloParaEsaIp() throws Exception {
@@ -46,7 +51,10 @@ class AuthRateLimitTest {
 
     private static MockHttpServletRequestBuilder login(String clientIp) {
         return post("/api/auth/login")
-                .with(request -> { request.setRemoteAddr(clientIp); return request; })
+                .with(request -> {
+                    request.setRemoteAddr(clientIp);
+                    return request;
+                })
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"mario@test.com\",\"password\":\"password123\"}");
     }

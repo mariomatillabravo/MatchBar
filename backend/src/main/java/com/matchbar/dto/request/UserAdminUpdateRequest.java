@@ -7,5 +7,4 @@ public record UserAdminUpdateRequest(
         @NotBlank @Size(max = 120) String name,
         @NotBlank @Email String email,
         @NotNull User.Role role,
-        @Size(min = 6, max = 100) String password
-) {}
+        @Size(min = 6, max = 100) String password) {}

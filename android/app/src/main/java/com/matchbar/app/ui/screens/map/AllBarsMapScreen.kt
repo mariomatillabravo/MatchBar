@@ -27,10 +27,7 @@ import org.osmdroid.views.overlay.Marker
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AllBarsMapScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onBarClick: (Bar) -> Unit
-) {
+fun AllBarsMapScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onBarClick: (Bar) -> Unit) {
     val vm: AllBarsMapViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
     val context = LocalContext.current
@@ -42,8 +39,13 @@ fun AllBarsMapScreen(
         Box(modifier = Modifier.padding(padding).fillMaxSize()) {
             when {
                 state.loading -> LoadingBox(Modifier.fillMaxSize())
-                state.error != null -> ErrorBox(state.error!!, onRetry = vm::load,
-                    modifier = Modifier.fillMaxSize())
+
+                state.error != null -> ErrorBox(
+                    state.error!!,
+                    onRetry = vm::load,
+                    modifier = Modifier.fillMaxSize()
+                )
+
                 else -> {
                     val centerLat = state.userLat ?: AllBarsMapViewModel.DEFAULT_LAT
                     val centerLng = state.userLng ?: AllBarsMapViewModel.DEFAULT_LNG
@@ -101,7 +103,10 @@ fun AllBarsMapScreen(
             loading = state.loadingMatches,
             error = state.matchesError,
             onDismiss = vm::dismissSheet,
-            onSeeBar = { vm.dismissSheet(); onBarClick(bar) }
+            onSeeBar = {
+                vm.dismissSheet()
+                onBarClick(bar)
+            }
         )
     }
 }
@@ -123,14 +128,23 @@ private fun BarMatchesSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
         ) {
-            Text(bar.name, style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold)
-            Text(bar.address, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                bar.name,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                bar.address,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             bar.averageRating?.let {
                 Spacer(Modifier.height(4.dp))
-                Text("⭐ %.1f".format(it), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary)
+                Text(
+                    "⭐ %.1f".format(it),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
             Spacer(Modifier.height(8.dp))
@@ -139,21 +153,33 @@ private fun BarMatchesSheet(
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Próximos partidos (15 días)",
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Próximos partidos (15 días)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
             Spacer(Modifier.height(8.dp))
 
             when {
-                loading -> Box(Modifier.fillMaxWidth().padding(24.dp),
-                    contentAlignment = Alignment.Center) {
+                loading -> Box(
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.dp)
                 }
-                error != null -> Text(error, color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium)
+
+                error != null -> Text(
+                    error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
                 matches.isEmpty() -> Text(
                     "No retransmite partidos en los próximos 15 días",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 else -> LazyColumn(
                     modifier = Modifier.heightIn(max = 320.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -170,17 +196,27 @@ private fun MatchRow(match: Match) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.SportsSoccer, null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Icon(
+                    Icons.Filled.SportsSoccer,
+                    null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
                 Spacer(Modifier.width(6.dp))
-                Text(match.competitionName, style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary)
+                Text(
+                    match.competitionName,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 Spacer(Modifier.weight(1f))
                 Text(formatKickoff(match.kickoffAt), style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.height(4.dp))
-            Text("${match.homeTeamName}  vs  ${match.awayTeamName}",
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "${match.homeTeamName}  vs  ${match.awayTeamName}",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

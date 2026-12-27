@@ -44,7 +44,9 @@ class ProfileViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -146,6 +148,7 @@ fun ProfileScreen(
                         CircularProgressIndicator()
                     }
                 }
+
                 state.error != null -> item {
                     Text(
                         state.error!!,
@@ -154,9 +157,11 @@ fun ProfileScreen(
                         modifier = Modifier.padding(16.dp)
                     )
                 }
+
                 state.reviews.isEmpty() -> item {
                     EmptyReviews()
                 }
+
                 else -> itemsIndexed(state.reviews) { index, review ->
                     Appear(indexForStagger = index) {
                         MyReviewCard(review)
@@ -175,7 +180,8 @@ private fun EmptyReviews() {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            Icons.Filled.RateReview, null,
+            Icons.Filled.RateReview,
+            null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(40.dp)
         )
@@ -208,7 +214,9 @@ private fun MyReviewCard(r: MyReview) {
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Icon(
-                        Icons.Filled.Star, null, modifier = Modifier.size(13.dp),
+                        Icons.Filled.Star,
+                        null,
+                        modifier = Modifier.size(13.dp),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Spacer(Modifier.width(2.dp))

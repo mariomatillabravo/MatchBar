@@ -1,18 +1,17 @@
 package com.matchbar.config;
 
-import com.matchbar.entity.User;
-import com.matchbar.repository.UserRepository;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
-import java.util.List;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.matchbar.entity.User;
+import com.matchbar.repository.UserRepository;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 class EmailNormalizationMigrationTest {
 

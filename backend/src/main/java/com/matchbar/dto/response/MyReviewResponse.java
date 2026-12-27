@@ -12,5 +12,4 @@ public record MyReviewResponse(
         Integer ratingPrice,
         Double average,
         String comment,
-        Instant createdAt
-) {}
+        Instant createdAt) {}

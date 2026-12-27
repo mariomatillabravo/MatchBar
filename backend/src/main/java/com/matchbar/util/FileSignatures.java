@@ -23,8 +23,7 @@ public final class FileSignatures {
     }
 
     public static boolean isPdf(byte[] b) {
-        return b != null && b.length >= 5
-                && new String(b, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-");
+        return b != null && b.length >= 5 && new String(b, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-");
     }
 
     private static boolean startsWith(byte[] b, int offset, int... expected) {

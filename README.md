@@ -20,7 +20,9 @@ Proyecto de fin de ciclo DAM — IES Tetuán de las Victorias (curso 2025/2026).
 - **Panel admin**: SPA estática (HTML+CSS+JS) servida desde el backend
 - **Build**: Maven (backend) + Gradle KTS (Android), ambos con wrapper
 - **Despliegue**: Docker Compose (MongoDB + API), con proxy HTTPS opcional (Caddy)
-- **CI**: GitHub Actions (tests del backend y de Android, escaneo de secretos con gitleaks)
+- **CI**: GitHub Actions (formato y tests del backend y de Android, escaneo de secretos con gitleaks)
+- **Formato**: Spotless. Antes de cada commit, `./mvnw spotless:apply` en `backend/` y
+  `./gradlew spotlessApply` en `android/`
 
 ---
 

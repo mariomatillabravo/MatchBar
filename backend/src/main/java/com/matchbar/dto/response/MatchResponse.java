@@ -13,8 +13,7 @@ public record MatchResponse(
         String awayTeamId,
         String awayTeamName,
         String awayTeamLogo,
-        Instant kickoffAt
-) {
+        Instant kickoffAt) {
     public static MatchResponse from(Match m) {
         return new MatchResponse(
                 m.getId(),
@@ -26,7 +25,6 @@ public record MatchResponse(
                 m.getAwayTeam().getId(),
                 m.getAwayTeam().getName(),
                 m.getAwayTeam().getLogoUrl(),
-                m.getKickoffAt()
-        );
+                m.getKickoffAt());
     }
 }

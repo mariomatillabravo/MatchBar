@@ -29,12 +29,12 @@ import com.matchbar.app.ui.common.ErrorBox
 import com.matchbar.app.ui.common.LoadingBox
 import com.matchbar.app.ui.common.brandGradient
 import com.matchbar.app.util.userMessage
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 data class BarReviewsUiState(
     val rating: Double? = null,
@@ -48,7 +48,9 @@ class BarReviewsViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(BarReviewsUiState())
     val state: StateFlow<BarReviewsUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null, noBar = false) }
@@ -70,10 +72,7 @@ class BarReviewsViewModel(private val api: MatchBarApi) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BarReviewsScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onOpenSettings: () -> Unit
-) {
+fun BarReviewsScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenSettings: () -> Unit) {
     val vm: BarReviewsViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
 
@@ -91,13 +90,22 @@ fun BarReviewsScreen(
     ) { padding ->
         when {
             state.loading -> LoadingBox(Modifier.padding(padding))
+
             state.noBar -> EmptyBox("Crea primero la ficha de tu bar", Modifier.padding(padding))
-            state.error != null -> ErrorBox(state.error!!, onRetry = vm::load,
-                modifier = Modifier.padding(padding))
+
+            state.error != null -> ErrorBox(
+                state.error!!,
+                onRetry = vm::load,
+                modifier = Modifier.padding(padding)
+            )
+
             else -> Column(modifier = Modifier.padding(padding).fillMaxSize()) {
                 // La valoración siempre arriba
-                RatingBanner(rating = state.rating, count = state.reviews.size,
-                    modifier = Modifier.padding(16.dp))
+                RatingBanner(
+                    rating = state.rating,
+                    count = state.reviews.size,
+                    modifier = Modifier.padding(16.dp)
+                )
 
                 if (state.reviews.isEmpty()) {
                     EmptyBox("Tu bar aún no tiene reseñas")
@@ -153,8 +161,11 @@ private fun RatingBanner(rating: Double?, count: Int, modifier: Modifier = Modif
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (count == 0) "Sin valoraciones todavía"
-                    else "$count ${if (count == 1) "valoración" else "valoraciones"}",
+                    if (count == 0) {
+                        "Sin valoraciones todavía"
+                    } else {
+                        "$count ${if (count == 1) "valoración" else "valoraciones"}"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -183,8 +194,12 @@ private fun ReviewCard(r: Review) {
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(r.userName, fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    r.userName,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -192,12 +207,19 @@ private fun ReviewCard(r: Review) {
                         .background(MaterialTheme.colorScheme.secondaryContainer)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Filled.Star, null, modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Icon(
+                        Icons.Filled.Star,
+                        null,
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                     Spacer(Modifier.width(2.dp))
-                    Text("%.1f".format(r.average), style = MaterialTheme.typography.labelMedium,
+                    Text(
+                        "%.1f".format(r.average),
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
             }
             r.comment?.let {
@@ -205,9 +227,11 @@ private fun ReviewCard(r: Review) {
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(8.dp))
-            Text("Ambiente ${r.ratingAtmosphere} · Comida ${r.ratingFood} · Precio ${r.ratingPrice}",
+            Text(
+                "Ambiente ${r.ratingAtmosphere} · Comida ${r.ratingFood} · Precio ${r.ratingPrice}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

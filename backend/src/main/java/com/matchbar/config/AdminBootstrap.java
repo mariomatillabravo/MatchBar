@@ -29,10 +29,11 @@ public class AdminBootstrap implements ApplicationRunner {
     private final String email;
     private final String password;
 
-    public AdminBootstrap(UserRepository userRepository,
-                          PasswordEncoder passwordEncoder,
-                          @Value("${matchbar.bootstrap-admin.email:}") String email,
-                          @Value("${matchbar.bootstrap-admin.password:}") String password) {
+    public AdminBootstrap(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            @Value("${matchbar.bootstrap-admin.email:}") String email,
+            @Value("${matchbar.bootstrap-admin.password:}") String password) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.email = Emails.normalize(email);
@@ -44,13 +45,14 @@ public class AdminBootstrap implements ApplicationRunner {
         if (userRepository.existsByRole(User.Role.ADMIN)) return;
 
         if (email.isEmpty() || password.isEmpty()) {
-            log.warn("[AdminBootstrap] No existe ningún ADMIN. Define MATCHBAR_ADMIN_EMAIL y "
-                    + "MATCHBAR_ADMIN_PASSWORD para crearlo; mientras tanto el panel de administración es inaccesible.");
+            log.warn(
+                    "[AdminBootstrap] No existe ningún ADMIN. Define MATCHBAR_ADMIN_EMAIL y "
+                            + "MATCHBAR_ADMIN_PASSWORD para crearlo; mientras tanto el panel de administración es inaccesible.");
             return;
         }
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            throw new IllegalStateException("MATCHBAR_ADMIN_PASSWORD debe tener al menos "
-                    + MIN_PASSWORD_LENGTH + " caracteres");
+            throw new IllegalStateException(
+                    "MATCHBAR_ADMIN_PASSWORD debe tener al menos " + MIN_PASSWORD_LENGTH + " caracteres");
         }
         if (userRepository.existsByEmail(email)) {
             throw new IllegalStateException("Ya existe un usuario con el email " + email

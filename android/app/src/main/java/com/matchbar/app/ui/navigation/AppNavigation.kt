@@ -27,7 +27,6 @@ import com.matchbar.app.data.local.SessionStore
 import com.matchbar.app.data.local.ThemeMode
 import com.matchbar.app.data.model.Role
 import com.matchbar.app.ui.common.GenericFactory
-import com.matchbar.app.ui.screens.settings.SettingsScreen
 import com.matchbar.app.ui.screens.auth.AuthViewModel
 import com.matchbar.app.ui.screens.auth.LoginScreen
 import com.matchbar.app.ui.screens.auth.RegisterScreen
@@ -51,6 +50,7 @@ import com.matchbar.app.ui.screens.matches.MatchesScreen
 import com.matchbar.app.ui.screens.matches.MatchesViewModel
 import com.matchbar.app.ui.screens.profile.ProfileScreen
 import com.matchbar.app.ui.screens.profile.ProfileViewModel
+import com.matchbar.app.ui.screens.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -126,9 +126,13 @@ fun AppNavigation(app: MatchBarApp) {
             }
             composable(
                 route = Routes.MAP,
-                arguments = listOf(navArgument("matchId") {
-                    type = NavType.StringType; defaultValue = ""; nullable = false
-                })
+                arguments = listOf(
+                    navArgument("matchId") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                        nullable = false
+                    }
+                )
             ) { backStack ->
                 val matchId = backStack.arguments?.getString("matchId")?.ifEmpty { null }
                 NearbyBarsScreen(
@@ -208,10 +212,7 @@ fun AppNavigation(app: MatchBarApp) {
 }
 
 @Composable
-private fun AuthGraph(
-    navController: androidx.navigation.NavHostController,
-    factory: ViewModelProvider.Factory
-) {
+private fun AuthGraph(navController: androidx.navigation.NavHostController, factory: ViewModelProvider.Factory) {
     NavHost(navController = navController, startDestination = Routes.LOGIN, modifier = Modifier.imePadding()) {
         composable(Routes.LOGIN) {
             LoginScreen(
@@ -245,7 +246,7 @@ private fun UserBottomBar(navController: androidx.navigation.NavHostController) 
         items.forEach { (route, label, icon) ->
             NavigationBarItem(
                 selected = current == route ||
-                        (route == Routes.MATCHES && current?.startsWith("match") == true),
+                    (route == Routes.MATCHES && current?.startsWith("match") == true),
                 onClick = {
                     if (current != route) {
                         navController.navigate(route) {

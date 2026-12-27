@@ -30,7 +30,7 @@ private val LightColors = lightColorScheme(
     error = md_light_error,
     onError = md_light_onError,
     errorContainer = md_light_errorContainer,
-    onErrorContainer = md_light_onErrorContainer,
+    onErrorContainer = md_light_onErrorContainer
 )
 
 private val DarkColors = darkColorScheme(
@@ -57,14 +57,11 @@ private val DarkColors = darkColorScheme(
     error = md_dark_error,
     onError = md_dark_onError,
     errorContainer = md_dark_errorContainer,
-    onErrorContainer = md_dark_onErrorContainer,
+    onErrorContainer = md_dark_onErrorContainer
 )
 
 @Composable
-fun MatchBarTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
-) {
+fun MatchBarTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = AppTypography,

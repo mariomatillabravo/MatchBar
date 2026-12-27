@@ -1,7 +1,6 @@
 package com.matchbar.dto.external;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.time.Instant;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -11,5 +10,4 @@ public record FootballMatchDto(
         String status,
         FootballTeamDto homeTeam,
         FootballTeamDto awayTeam,
-        FootballCompetitionDto competition
-) {}
+        FootballCompetitionDto competition) {}

@@ -1,10 +1,11 @@
 package com.matchbar.service;
 
-import com.matchbar.exception.ApiException;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import javax.imageio.ImageIO;
+import com.matchbar.exception.ApiException;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -15,11 +16,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 
 class ImageSanitizerTest {
 
@@ -80,8 +79,8 @@ class ImageSanitizerTest {
     @Test
     void delWebpSeRetiranLosBloquesExifYXmp() {
         byte[] webp = webp(
-                chunk("VP8X", new byte[]{0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0}), // indicadores EXIF + XMP
-                chunk("VP8L", new byte[]{1, 2, 3, 4, 5}),                     // tamaño impar: lleva relleno
+                chunk("VP8X", new byte[] {0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0}), // indicadores EXIF + XMP
+                chunk("VP8L", new byte[] {1, 2, 3, 4, 5}), // tamaño impar: lleva relleno
                 chunk("EXIF", "GPSLatitude=40.41".getBytes(StandardCharsets.US_ASCII)),
                 chunk("XMP ", "<x:xmpmeta/>".getBytes(StandardCharsets.US_ASCII)));
 
@@ -94,7 +93,9 @@ class ImageSanitizerTest {
         assertFalse(contains(out, "GPSLatitude"));
         assertTrue(contains(out, "VP8L"));
         assertEquals(0, out[20] & 0x0C, "indicadores EXIF/XMP apagados en VP8X");
-        assertEquals(out.length - 8, ByteBuffer.wrap(out, 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
+        assertEquals(
+                out.length - 8,
+                ByteBuffer.wrap(out, 4, 4).order(ByteOrder.LITTLE_ENDIAN).getInt());
     }
 
     @Test
@@ -125,11 +126,17 @@ class ImageSanitizerTest {
 
         byte[] gps = "GPSLatitude=40.4168".getBytes(StandardCharsets.US_ASCII);
         ByteBuffer tiff = ByteBuffer.allocate(26 + gps.length).order(ByteOrder.BIG_ENDIAN);
-        tiff.put((byte) 'M').put((byte) 'M').putShort((short) 42).putInt(8)
-                .putShort((short) 1)                                        // 1 entrada en IFD0
-                .putShort((short) 0x0112).putShort((short) 3).putInt(1)    // Orientation, SHORT, 1 valor
-                .putShort((short) orientation).putShort((short) 0)
-                .putInt(0)                                                  // sin más IFDs
+        tiff.put((byte) 'M')
+                .put((byte) 'M')
+                .putShort((short) 42)
+                .putInt(8)
+                .putShort((short) 1) // 1 entrada en IFD0
+                .putShort((short) 0x0112)
+                .putShort((short) 3)
+                .putInt(1) // Orientation, SHORT, 1 valor
+                .putShort((short) orientation)
+                .putShort((short) 0)
+                .putInt(0) // sin más IFDs
                 .put(gps);
         byte[] payload = concat("Exif\0\0".getBytes(StandardCharsets.US_ASCII), tiff.array());
 
@@ -137,7 +144,7 @@ class ImageSanitizerTest {
         int length = payload.length + 2;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(jpeg, 0, app0End);
-        out.write(new byte[]{(byte) 0xFF, (byte) 0xE1, (byte) (length >> 8), (byte) length});
+        out.write(new byte[] {(byte) 0xFF, (byte) 0xE1, (byte) (length >> 8), (byte) length});
         out.write(payload);
         out.write(jpeg, app0End, jpeg.length - app0End);
         return out.toByteArray();
@@ -150,15 +157,25 @@ class ImageSanitizerTest {
     }
 
     private static byte[] pngHeader(int width, int height) {
-        ByteBuffer ihdr = ByteBuffer.allocate(13).order(ByteOrder.BIG_ENDIAN)
-                .putInt(width).putInt(height).put((byte) 8).put((byte) 2).put((byte) 0).put((byte) 0).put((byte) 0);
+        ByteBuffer ihdr = ByteBuffer.allocate(13)
+                .order(ByteOrder.BIG_ENDIAN)
+                .putInt(width)
+                .putInt(height)
+                .put((byte) 8)
+                .put((byte) 2)
+                .put((byte) 0)
+                .put((byte) 0)
+                .put((byte) 0);
         byte[] type = "IHDR".getBytes(StandardCharsets.US_ASCII);
         CRC32 crc = new CRC32();
         crc.update(type);
         crc.update(ihdr.array());
         ByteBuffer out = ByteBuffer.allocate(8 + 4 + 4 + 13 + 4).order(ByteOrder.BIG_ENDIAN);
-        out.put(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
-                .putInt(13).put(type).put(ihdr.array()).putInt((int) crc.getValue());
+        out.put(new byte[] {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
+                .putInt(13)
+                .put(type)
+                .put(ihdr.array())
+                .putInt((int) crc.getValue());
         return out.array();
     }
 
@@ -172,8 +189,10 @@ class ImageSanitizerTest {
     private static byte[] webp(byte[]... chunks) {
         byte[] body = concat(chunks);
         ByteBuffer b = ByteBuffer.allocate(12 + body.length).order(ByteOrder.LITTLE_ENDIAN);
-        b.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(4 + body.length)
-                .put("WEBP".getBytes(StandardCharsets.US_ASCII)).put(body);
+        b.put("RIFF".getBytes(StandardCharsets.US_ASCII))
+                .putInt(4 + body.length)
+                .put("WEBP".getBytes(StandardCharsets.US_ASCII))
+                .put(body);
         return b.array();
     }
 

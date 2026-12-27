@@ -1,13 +1,12 @@
 package com.matchbar.security;
 
-import com.matchbar.TestClock;
-import org.junit.jupiter.api.Test;
-
-import java.time.Duration;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.matchbar.TestClock;
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
 
 class FixedWindowRateLimiterTest {
 

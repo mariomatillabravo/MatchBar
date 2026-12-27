@@ -33,17 +33,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class FavoritesUiState(
-    val bars: List<Bar> = emptyList(),
-    val loading: Boolean = false,
-    val error: String? = null
-)
+data class FavoritesUiState(val bars: List<Bar> = emptyList(), val loading: Boolean = false, val error: String? = null)
 
 class FavoritesViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(FavoritesUiState())
     val state: StateFlow<FavoritesUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -55,10 +53,7 @@ class FavoritesViewModel(private val api: MatchBarApi) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FavoritesScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onBarClick: (Bar) -> Unit
-) {
+fun FavoritesScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onBarClick: (Bar) -> Unit) {
     val vm: FavoritesViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
 
@@ -69,10 +64,18 @@ fun FavoritesScreen(
     ) { padding ->
         when {
             state.loading -> LoadingBox(Modifier.padding(padding))
-            state.error != null -> ErrorBox(state.error!!, onRetry = vm::load,
-                modifier = Modifier.padding(padding))
-            state.bars.isEmpty() -> EmptyBox("Aún no has marcado ningún bar como favorito",
-                Modifier.padding(padding))
+
+            state.error != null -> ErrorBox(
+                state.error!!,
+                onRetry = vm::load,
+                modifier = Modifier.padding(padding)
+            )
+
+            state.bars.isEmpty() -> EmptyBox(
+                "Aún no has marcado ningún bar como favorito",
+                Modifier.padding(padding)
+            )
+
             else -> LazyColumn(
                 modifier = Modifier.padding(padding).fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
@@ -103,23 +106,35 @@ private fun FavoriteCard(bar: Bar, onClick: () -> Unit) {
                     .background(brandGradient()),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.SportsBar, null,
+                Icon(
+                    Icons.Filled.SportsBar,
+                    null,
                     tint = androidx.compose.ui.graphics.Color.White,
-                    modifier = Modifier.size(26.dp))
+                    modifier = Modifier.size(26.dp)
+                )
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(bar.name, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold)
+                Text(
+                    bar.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Place, null,
+                    Icon(
+                        Icons.Filled.Place,
+                        null,
                         modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.width(4.dp))
-                    Text(bar.address, style = MaterialTheme.typography.bodySmall,
+                    Text(
+                        bar.address,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1)
+                        maxLines = 1
+                    )
                 }
             }
             bar.averageRating?.let {
@@ -131,14 +146,19 @@ private fun FavoriteCard(bar: Bar, onClick: () -> Unit) {
                         .background(MaterialTheme.colorScheme.secondaryContainer)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    Icon(Icons.Filled.Star, null,
+                    Icon(
+                        Icons.Filled.Star,
+                        null,
                         modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                     Spacer(Modifier.width(2.dp))
-                    Text("%.1f".format(it),
+                    Text(
+                        "%.1f".format(it),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 }
             }
         }

@@ -19,11 +19,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.SportsBar
@@ -342,7 +342,8 @@ private fun PickerSection(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            Icons.Filled.Close, "Quitar",
+                            Icons.Filled.Close,
+                            "Quitar",
                             tint = Color.White,
                             modifier = Modifier.size(16.dp)
                         )
@@ -378,12 +379,18 @@ private fun RoleCard(
         label = "roleBg"
     )
     val scale by animateFloatAsState(if (selected) 1f else 0.97f, label = "roleScale")
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     OutlinedCard(
         onClick = onClick,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
         colors = CardDefaults.outlinedCardColors(containerColor = container),
         border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor)
     ) {
@@ -391,11 +398,19 @@ private fun RoleCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(icon, null, tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
-                modifier = Modifier.size(32.dp))
+            Icon(
+                icon,
+                null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
+                modifier = Modifier.size(32.dp)
+            )
             Spacer(Modifier.height(8.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                color = contentColor)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = contentColor
+            )
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = contentColor)
         }
     }

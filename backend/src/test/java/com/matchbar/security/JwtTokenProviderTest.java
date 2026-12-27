@@ -1,10 +1,10 @@
 package com.matchbar.security;
 
-import com.matchbar.entity.User;
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.matchbar.entity.User;
+import org.junit.jupiter.api.Test;
 
 class JwtTokenProviderTest {
 
@@ -22,7 +22,12 @@ class JwtTokenProviderTest {
     @Test
     void secretoValidoFirmaYLeeTokens() {
         JwtTokenProvider provider = new JwtTokenProvider("x".repeat(JwtTokenProvider.MIN_SECRET_BYTES), 3_600_000);
-        User user = User.builder().id("u1").email("a@test.com").name("A").role(User.Role.USER).build();
+        User user = User.builder()
+                .id("u1")
+                .email("a@test.com")
+                .name("A")
+                .role(User.Role.USER)
+                .build();
 
         assertEquals("u1", provider.getUserId(provider.generateToken(user)));
     }

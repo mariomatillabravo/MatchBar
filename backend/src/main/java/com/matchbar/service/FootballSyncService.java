@@ -8,6 +8,9 @@ import com.matchbar.entity.Team;
 import com.matchbar.repository.CompetitionRepository;
 import com.matchbar.repository.MatchRepository;
 import com.matchbar.repository.TeamRepository;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -19,10 +22,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
-
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 
 @Slf4j
 @Service
@@ -42,14 +41,16 @@ public class FootballSyncService {
             return;
         }
         if (!props.isActive()) {
-            log.warn("[FootballSync] FOOTBALL_API_KEY no configurada: la sincronizacion de partidos queda desactivada.");
+            log.warn(
+                    "[FootballSync] FOOTBALL_API_KEY no configurada: la sincronizacion de partidos queda desactivada.");
             return;
         }
         syncAll();
     }
 
-    @Scheduled(fixedRateString = "${matchbar.football.sync-interval-ms:43200000}",
-               initialDelayString = "${matchbar.football.sync-interval-ms:43200000}")
+    @Scheduled(
+            fixedRateString = "${matchbar.football.sync-interval-ms:43200000}",
+            initialDelayString = "${matchbar.football.sync-interval-ms:43200000}")
     public void syncScheduled() {
         if (!props.isActive()) return;
         syncAll();
@@ -76,8 +77,12 @@ public class FootballSyncService {
                 try {
                     syncCompetition(code, dateFrom, dateTo);
                 } catch (Exception e) {
-                    log.error("[FootballSync] Error al sincronizar {} ({} - {}): {}",
-                            code, dateFrom, dateTo, e.getMessage());
+                    log.error(
+                            "[FootballSync] Error al sincronizar {} ({} - {}): {}",
+                            code,
+                            dateFrom,
+                            dateTo,
+                            e.getMessage());
                 }
 
                 try {
@@ -117,8 +122,11 @@ public class FootballSyncService {
             if (upsertMatch(dto)) count++;
             else skipped++;
         }
-        log.info("[FootballSync] {} partidos sincronizados para {} ({} omitidos por rival aun sin definir)",
-                count, code, skipped);
+        log.info(
+                "[FootballSync] {} partidos sincronizados para {} ({} omitidos por rival aun sin definir)",
+                count,
+                code,
+                skipped);
     }
 
     /**
@@ -135,7 +143,8 @@ public class FootballSyncService {
         Team away = upsertTeam(dto.awayTeam(), comp.getId());
 
         String extId = String.valueOf(dto.id());
-        Match match = matchRepository.findByExternalId(extId)
+        Match match = matchRepository
+                .findByExternalId(extId)
                 .orElse(Match.builder().externalId(extId).build());
 
         match.setCompetition(comp);
@@ -154,50 +163,48 @@ public class FootballSyncService {
 
     private Competition upsertCompetition(FootballCompetitionDto dto) {
         String extId = dto.code();
-        return competitionRepository.findByExternalId(extId)
+        return competitionRepository
+                .findByExternalId(extId)
                 .map(c -> {
                     c.setName(dto.name());
                     c.setLogoUrl(dto.emblem());
                     return competitionRepository.save(c);
                 })
-                .orElseGet(() -> competitionRepository.save(
-                        Competition.builder()
-                                .externalId(extId)
-                                .name(dto.name())
-                                .country(resolveCountry(extId))
-                                .logoUrl(dto.emblem())
-                                .build()
-                ));
+                .orElseGet(() -> competitionRepository.save(Competition.builder()
+                        .externalId(extId)
+                        .name(dto.name())
+                        .country(resolveCountry(extId))
+                        .logoUrl(dto.emblem())
+                        .build()));
     }
 
     private Team upsertTeam(FootballTeamDto dto, String competitionId) {
         if (dto == null || dto.id() == null) return null;
         String extId = String.valueOf(dto.id());
-        return teamRepository.findByExternalId(extId)
+        return teamRepository
+                .findByExternalId(extId)
                 .map(t -> {
                     t.setName(dto.name());
                     t.setLogoUrl(dto.crest());
                     return teamRepository.save(t);
                 })
-                .orElseGet(() -> teamRepository.save(
-                        Team.builder()
-                                .externalId(extId)
-                                .name(dto.name())
-                                .logoUrl(dto.crest())
-                                .competitionId(competitionId)
-                                .build()
-                ));
+                .orElseGet(() -> teamRepository.save(Team.builder()
+                        .externalId(extId)
+                        .name(dto.name())
+                        .logoUrl(dto.crest())
+                        .competitionId(competitionId)
+                        .build()));
     }
 
     private String resolveCountry(String code) {
         return switch (code) {
-            case "PL"  -> "Inglaterra";
-            case "PD"  -> "España";
-            case "CL"  -> "Europa";
+            case "PL" -> "Inglaterra";
+            case "PD" -> "España";
+            case "CL" -> "Europa";
             case "BL1" -> "Alemania";
-            case "SA"  -> "Italia";
-            case "WC"  -> "Mundial";
-            default    -> "Internacional";
+            case "SA" -> "Italia";
+            case "WC" -> "Mundial";
+            default -> "Internacional";
         };
     }
 }

@@ -9,5 +9,4 @@ public record RegisterRequest(
         @Email @NotBlank String email,
         @NotBlank @Size(min = 8, max = 100) String password,
         @NotBlank @Size(max = 100) String name,
-        User.Role role
-) {}
+        User.Role role) {}

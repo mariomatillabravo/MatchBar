@@ -2,6 +2,8 @@ package com.matchbar.service;
 
 import com.matchbar.exception.ApiException;
 import com.mongodb.client.gridfs.model.GridFSFile;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -11,9 +13,6 @@ import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 
 /**
  * Almacena y sirve imágenes (fotos del bar, carta e incidencias) usando
@@ -38,8 +37,8 @@ public class ImageService {
         }
         // El tipo lo decide el contenido, no el Content-Type que declara el cliente.
         ImageSanitizer.SanitizedImage clean = imageSanitizer.sanitize(original);
-        ObjectId id = gridFsTemplate.store(new ByteArrayInputStream(clean.data()),
-                file.getOriginalFilename(), clean.contentType());
+        ObjectId id = gridFsTemplate.store(
+                new ByteArrayInputStream(clean.data()), file.getOriginalFilename(), clean.contentType());
         return id.toHexString();
     }
 

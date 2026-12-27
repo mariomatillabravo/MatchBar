@@ -1,5 +1,10 @@
 package com.matchbar.config;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.matchbar.TestSecrets;
 import com.matchbar.controller.AuthController;
 import com.matchbar.repository.UserRepository;
@@ -9,26 +14,29 @@ import com.matchbar.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-@WebMvcTest(controllers = AuthController.class, properties = {
-        "matchbar.jwt.secret=" + TestSecrets.JWT_SECRET,
-        "matchbar.cors.allowed-origins=https://panel.matchbar.es"})
+@WebMvcTest(
+        controllers = AuthController.class,
+        properties = {
+            "matchbar.jwt.secret=" + TestSecrets.JWT_SECRET,
+            "matchbar.cors.allowed-origins=https://panel.matchbar.es"
+        })
 @Import({SecurityConfig.class, JsonSecurityErrorHandler.class, JwtTokenProvider.class})
 class CorsConfigTest {
 
-    @Autowired MockMvc mvc;
-    @MockitoBean AuthService authService;
-    @MockitoBean UserRepository userRepository;
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    AuthService authService;
+
+    @MockitoBean
+    UserRepository userRepository;
 
     @Test
     void unOrigenNoAutorizadoSeRechaza() throws Exception {

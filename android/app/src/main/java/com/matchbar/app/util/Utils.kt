@@ -1,16 +1,16 @@
 package com.matchbar.app.util
 
 import com.matchbar.app.BuildConfig
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import retrofit2.HttpException
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import retrofit2.HttpException
 
 /**
  * Convierte una ruta relativa del backend (p. ej. "/api/bars/images/abc")
@@ -37,15 +37,22 @@ fun formatKickoff(iso: String, zone: ZoneId = ZoneId.systemDefault()): String = 
 fun Throwable.userMessage(): String = when (this) {
     is HttpException -> when (code()) {
         401 -> "Credenciales inválidas o sesión expirada"
+
         403 -> "No tienes permisos para esta acción"
+
         404 -> "No encontrado"
+
         409 -> "Conflicto: el recurso ya existe"
+
         in 500..599 -> "Error del servidor. Inténtalo más tarde."
+
         // Otros 4xx (p. ej. 422 al no localizar una dirección): mostramos el
         // mensaje que envía el backend, que ya es legible para el usuario.
         else -> parseServerMessage() ?: (message ?: "Error HTTP ${code()}")
     }
+
     is IOException -> "No se pudo conectar con el servidor"
+
     else -> message ?: "Error inesperado"
 }
 

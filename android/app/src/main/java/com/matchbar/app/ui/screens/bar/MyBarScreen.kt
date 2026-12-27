@@ -14,9 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,16 +30,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import com.matchbar.app.util.absoluteUrl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.matchbar.app.data.api.MatchBarApi
 import com.matchbar.app.data.model.Bar
 import com.matchbar.app.data.model.BarUpsertRequest
 import com.matchbar.app.ui.common.Appear
 import com.matchbar.app.ui.common.GradientButton
+import com.matchbar.app.util.absoluteUrl
 import com.matchbar.app.util.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,7 +66,9 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(MyBarUiState())
     val state: StateFlow<MyBarUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -86,8 +88,15 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
     fun save(req: BarUpsertRequest) = viewModelScope.launch {
         _state.update { it.copy(saving = true, error = null, info = null) }
         runCatching { api.upsertMyBar(req) }
-            .onSuccess { _state.update { st -> st.copy(saving = false, bar = it,
-                info = "Cambios guardados. Estado: ${it.status}") } }
+            .onSuccess {
+                _state.update { st ->
+                    st.copy(
+                        saving = false,
+                        bar = it,
+                        info = "Cambios guardados. Estado: ${it.status}"
+                    )
+                }
+            }
             .onFailure { e -> _state.update { it.copy(saving = false, error = e.userMessage()) } }
     }
 
@@ -96,9 +105,13 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
         runCatching {
             api.uploadLicense(partFromUri(context, uri, fallbackName = "licencia.pdf"))
         }.onSuccess { res ->
-            _state.update { it.copy(uploadingLicense = false,
-                licenseFilename = res.filename,
-                info = "Licencia subida correctamente") }
+            _state.update {
+                it.copy(
+                    uploadingLicense = false,
+                    licenseFilename = res.filename,
+                    info = "Licencia subida correctamente"
+                )
+            }
         }.onFailure { e ->
             _state.update { it.copy(uploadingLicense = false, error = e.userMessage()) }
         }
@@ -107,8 +120,15 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
     fun uploadPhoto(context: Context, uri: Uri) = viewModelScope.launch {
         _state.update { it.copy(uploadingPhoto = true, error = null, info = null) }
         runCatching { api.uploadBarPhoto(partFromUri(context, uri, fallbackName = "foto.jpg")) }
-            .onSuccess { bar -> _state.update { it.copy(uploadingPhoto = false, bar = bar,
-                info = "Foto añadida") } }
+            .onSuccess { bar ->
+                _state.update {
+                    it.copy(
+                        uploadingPhoto = false,
+                        bar = bar,
+                        info = "Foto añadida"
+                    )
+                }
+            }
             .onFailure { e -> _state.update { it.copy(uploadingPhoto = false, error = e.userMessage()) } }
     }
 
@@ -121,8 +141,15 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
     fun uploadMenu(context: Context, uri: Uri) = viewModelScope.launch {
         _state.update { it.copy(uploadingMenu = true, error = null, info = null) }
         runCatching { api.uploadBarMenu(partFromUri(context, uri, fallbackName = "carta.jpg")) }
-            .onSuccess { bar -> _state.update { it.copy(uploadingMenu = false, bar = bar,
-                info = "Foto añadida a la carta") } }
+            .onSuccess { bar ->
+                _state.update {
+                    it.copy(
+                        uploadingMenu = false,
+                        bar = bar,
+                        info = "Foto añadida a la carta"
+                    )
+                }
+            }
             .onFailure { e -> _state.update { it.copy(uploadingMenu = false, error = e.userMessage()) } }
     }
 
@@ -142,30 +169,32 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
         return MultipartBody.Part.createFormData("file", filename, body)
     }
 
-    private fun queryDisplayName(context: Context, uri: Uri): String? {
-        return context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+    private fun queryDisplayName(context: Context, uri: Uri): String? =
+        context.contentResolver.query(uri, null, null, null, null)?.use { c ->
             val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (idx >= 0 && c.moveToFirst()) c.getString(idx) else null
         }
-    }
 
     fun clearMessages() = _state.update { it.copy(info = null, error = null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MyBarScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onOpenSettings: () -> Unit
-) {
+fun MyBarScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenSettings: () -> Unit) {
     val vm: MyBarViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
     val context = LocalContext.current
 
     LaunchedEffect(state.info, state.error) {
-        state.info?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
-        state.error?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
+        state.info?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
+        state.error?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
     }
 
     var name by remember { mutableStateOf("") }
@@ -225,34 +254,55 @@ fun MyBarScreen(
             Appear(indexForStagger = 1) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("DATOS DEL BAR", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "DATOS DEL BAR",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.height(12.dp))
-                        OutlinedTextField(name, { name = it },
+                        OutlinedTextField(
+                            name,
+                            { name = it },
                             label = { Text("Nombre del bar") },
                             shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(description, { description = it },
+                        OutlinedTextField(
+                            description,
+                            { description = it },
                             label = { Text("Descripción") },
                             shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 6)
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            maxLines = 6
+                        )
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(address, { address = it },
+                        OutlinedTextField(
+                            address,
+                            { address = it },
                             label = { Text("Dirección") },
                             placeholder = { Text("Ej: Calle Bravo Murillo 34, Madrid") },
                             supportingText = {
                                 Text("Indica calle, número y ciudad. Ubicaremos tu bar automáticamente.")
                             },
                             shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(ownerPhone, { ownerPhone = it },
+                        OutlinedTextField(
+                            ownerPhone,
+                            { ownerPhone = it },
                             label = { Text("Teléfono de contacto") },
                             shape = MaterialTheme.shapes.medium,
-                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                                keyboardType = KeyboardType.Phone))
+                                keyboardType = KeyboardType.Phone
+                            )
+                        )
                     }
                 }
             }
@@ -263,9 +313,11 @@ fun MyBarScreen(
             Appear(indexForStagger = 2) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("FOTOS DEL ESTABLECIMIENTO",
+                        Text(
+                            "FOTOS DEL ESTABLECIMIENTO",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary)
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.height(10.dp))
                         val photos = state.bar?.photoUrls ?: emptyList()
                         if (photos.isNotEmpty()) {
@@ -293,9 +345,12 @@ fun MyBarScreen(
                                                 },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Filled.Close, "Quitar foto",
+                                            Icon(
+                                                Icons.Filled.Close,
+                                                "Quitar foto",
                                                 tint = Color.White,
-                                                modifier = Modifier.size(16.dp))
+                                                modifier = Modifier.size(16.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -325,9 +380,11 @@ fun MyBarScreen(
             Appear(indexForStagger = 3) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("CARTA DEL BAR",
+                        Text(
+                            "CARTA DEL BAR",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary)
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.height(10.dp))
                         val menus = state.bar?.menuUrls ?: emptyList()
                         if (menus.isNotEmpty()) {
@@ -355,9 +412,12 @@ fun MyBarScreen(
                                                 },
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Filled.Close, "Quitar foto de la carta",
+                                            Icon(
+                                                Icons.Filled.Close,
+                                                "Quitar foto de la carta",
                                                 tint = Color.White,
-                                                modifier = Modifier.size(16.dp))
+                                                modifier = Modifier.size(16.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -387,14 +447,18 @@ fun MyBarScreen(
             Appear(indexForStagger = 4) {
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("LICENCIA DE ACTIVIDAD (PDF)",
+                        Text(
+                            "LICENCIA DE ACTIVIDAD (PDF)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary)
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         Spacer(Modifier.height(8.dp))
                         state.licenseFilename?.let {
-                            Text("Adjuntada: $it",
+                            Text(
+                                "Adjuntada: $it",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary)
+                                color = MaterialTheme.colorScheme.primary
+                            )
                             Spacer(Modifier.height(8.dp))
                         }
                         OutlinedButton(
@@ -410,9 +474,11 @@ fun MyBarScreen(
                         }
                         if (state.bar == null) {
                             Spacer(Modifier.height(6.dp))
-                            Text("Guarda primero la ficha del bar para poder subir la licencia.",
+                            Text(
+                                "Guarda primero la ficha del bar para poder subir la licencia.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -422,12 +488,14 @@ fun MyBarScreen(
             GradientButton(
                 text = if (state.bar == null) "Crear ficha" else "Guardar cambios",
                 onClick = {
-                    vm.save(BarUpsertRequest(
-                        name = name.trim(),
-                        description = description.ifBlank { null },
-                        address = address.trim(),
-                        ownerPhone = ownerPhone.ifBlank { null }
-                    ))
+                    vm.save(
+                        BarUpsertRequest(
+                            name = name.trim(),
+                            description = description.ifBlank { null },
+                            address = address.trim(),
+                            ownerPhone = ownerPhone.ifBlank { null }
+                        )
+                    )
                 },
                 enabled = !state.saving && name.isNotBlank() && address.isNotBlank(),
                 loading = state.saving
@@ -440,12 +508,23 @@ fun MyBarScreen(
 @Composable
 private fun StatusPill(status: String) {
     val (container, content, label) = when (status) {
-        "APPROVED" -> Triple(MaterialTheme.colorScheme.primaryContainer,
-            MaterialTheme.colorScheme.onPrimaryContainer, "Aprobado")
-        "REJECTED" -> Triple(MaterialTheme.colorScheme.errorContainer,
-            MaterialTheme.colorScheme.onErrorContainer, "Rechazado")
-        else -> Triple(MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer, "Pendiente de revisión")
+        "APPROVED" -> Triple(
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
+            "Aprobado"
+        )
+
+        "REJECTED" -> Triple(
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
+            "Rechazado"
+        )
+
+        else -> Triple(
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
+            "Pendiente de revisión"
+        )
     }
     Box(
         modifier = Modifier
@@ -453,8 +532,11 @@ private fun StatusPill(status: String) {
             .background(container)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        Text("Estado: $label", color = content,
+        Text(
+            "Estado: $label",
+            color = content,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+        )
     }
 }

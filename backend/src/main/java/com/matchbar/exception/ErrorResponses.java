@@ -1,15 +1,14 @@
 package com.matchbar.exception;
 
-import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Cuerpo JSON común de todos los errores de la API:
@@ -34,8 +33,8 @@ public final class ErrorResponses {
     }
 
     /** Para filtros, que responden antes de llegar a los controladores. */
-    public static void write(HttpServletResponse response, ObjectMapper objectMapper,
-                             HttpStatus status, String message) throws IOException {
+    public static void write(HttpServletResponse response, ObjectMapper objectMapper, HttpStatus status, String message)
+            throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

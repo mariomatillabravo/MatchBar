@@ -1,9 +1,9 @@
 package com.matchbar.security;
 
-import tools.jackson.databind.ObjectMapper;
 import com.matchbar.exception.ErrorResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -12,8 +12,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Respuestas de Spring Security en el mismo formato JSON que el resto de la API.
@@ -27,15 +26,15 @@ public class JsonSecurityErrorHandler implements AuthenticationEntryPoint, Acces
     private final ObjectMapper objectMapper;
 
     @Override
-    public void commence(HttpServletRequest request, HttpServletResponse response,
-                         AuthenticationException ex) throws IOException {
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex)
+            throws IOException {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
         ErrorResponses.write(response, objectMapper, HttpStatus.UNAUTHORIZED, "Sesión no iniciada o caducada");
     }
 
     @Override
-    public void handle(HttpServletRequest request, HttpServletResponse response,
-                       AccessDeniedException ex) throws IOException {
+    public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException ex)
+            throws IOException {
         ErrorResponses.write(response, objectMapper, HttpStatus.FORBIDDEN, "No tienes permisos para esta acción");
     }
 }

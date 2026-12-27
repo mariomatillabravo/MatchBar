@@ -3,15 +3,14 @@ package com.matchbar.controller;
 import com.matchbar.dto.response.MatchResponse;
 import com.matchbar.security.UserPrincipal;
 import com.matchbar.service.MatchService;
+import java.time.Instant;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.Instant;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/matches")
@@ -36,16 +35,14 @@ public class MatchController {
 
     @PostMapping("/{id}/schedule")
     @PreAuthorize("hasRole('BAR')")
-    public ResponseEntity<Void> schedule(@PathVariable String id,
-                                         @AuthenticationPrincipal UserPrincipal me) {
+    public ResponseEntity<Void> schedule(@PathVariable String id, @AuthenticationPrincipal UserPrincipal me) {
         matchService.scheduleBroadcast(me.getId(), id);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}/schedule")
     @PreAuthorize("hasRole('BAR')")
-    public ResponseEntity<Void> cancel(@PathVariable String id,
-                                       @AuthenticationPrincipal UserPrincipal me) {
+    public ResponseEntity<Void> cancel(@PathVariable String id, @AuthenticationPrincipal UserPrincipal me) {
         matchService.cancelBroadcast(me.getId(), id);
         return ResponseEntity.noContent().build();
     }

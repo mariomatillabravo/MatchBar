@@ -8,13 +8,13 @@ import com.google.android.gms.location.LocationServices
 import com.matchbar.app.data.api.MatchBarApi
 import com.matchbar.app.data.model.Bar
 import com.matchbar.app.util.userMessage
+import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 data class NearbyUiState(
     val bars: List<Bar> = emptyList(),
@@ -25,10 +25,7 @@ data class NearbyUiState(
     val error: String? = null
 )
 
-class NearbyBarsViewModel(
-    private val api: MatchBarApi,
-    private val appContext: Context
-) : ViewModel() {
+class NearbyBarsViewModel(private val api: MatchBarApi, private val appContext: Context) : ViewModel() {
 
     private val _state = MutableStateFlow(NearbyUiState())
     val state: StateFlow<NearbyUiState> = _state.asStateFlow()

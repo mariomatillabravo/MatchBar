@@ -1,5 +1,11 @@
 package com.matchbar.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.matchbar.dto.request.BarUpsertRequest;
 import com.matchbar.dto.response.BarResponse;
 import com.matchbar.entity.Bar;
@@ -11,6 +17,9 @@ import com.matchbar.repository.BroadcastRepository;
 import com.matchbar.repository.FavoriteRepository;
 import com.matchbar.repository.ReviewRepository;
 import com.matchbar.repository.UserRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,40 +32,55 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.http.HttpStatus;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class BarServiceTest {
 
-    @Mock BarRepository barRepository;
-    @Mock UserRepository userRepository;
-    @Mock ReviewRepository reviewRepository;
-    @Mock BroadcastRepository broadcastRepository;
-    @Mock MongoTemplate mongoTemplate;
-    @Mock GeocodingService geocodingService;
-    @Mock ImageService imageService;
-    @Mock LicenseDocService licenseDocService;
-    @Mock FavoriteRepository favoriteRepository;
-    @InjectMocks BarService barService;
+    @Mock
+    BarRepository barRepository;
+
+    @Mock
+    UserRepository userRepository;
+
+    @Mock
+    ReviewRepository reviewRepository;
+
+    @Mock
+    BroadcastRepository broadcastRepository;
+
+    @Mock
+    MongoTemplate mongoTemplate;
+
+    @Mock
+    GeocodingService geocodingService;
+
+    @Mock
+    ImageService imageService;
+
+    @Mock
+    LicenseDocService licenseDocService;
+
+    @Mock
+    FavoriteRepository favoriteRepository;
+
+    @InjectMocks
+    BarService barService;
 
     private Bar bar;
 
     @BeforeEach
     void setUp() {
-        when(userRepository.findById("owner")).thenReturn(Optional.of(
-                User.builder().id("owner").role(User.Role.BAR).build()));
-        bar = Bar.builder().id("b1").userId("owner").name("El Rincón del Hincha")
-                .description("Bar de fútbol").address("Calle Bravo Murillo 56, Madrid")
-                .location(new GeoJsonPoint(-3.70, 40.45)).build();
+        when(userRepository.findById("owner"))
+                .thenReturn(Optional.of(
+                        User.builder().id("owner").role(User.Role.BAR).build()));
+        bar = Bar.builder()
+                .id("b1")
+                .userId("owner")
+                .name("El Rincón del Hincha")
+                .description("Bar de fútbol")
+                .address("Calle Bravo Murillo 56, Madrid")
+                .location(new GeoJsonPoint(-3.70, 40.45))
+                .build();
         when(barRepository.findByUserId("owner")).thenReturn(Optional.of(bar));
         when(barRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(geocodingService.geocode(any())).thenReturn(new GeocodingService.Coordinates(40.41, -3.70));
@@ -166,6 +190,10 @@ class BarServiceTest {
     }
 
     private static Review review(int atmosphere, int food, int price) {
-        return Review.builder().ratingAtmosphere(atmosphere).ratingFood(food).ratingPrice(price).build();
+        return Review.builder()
+                .ratingAtmosphere(atmosphere)
+                .ratingFood(food)
+                .ratingPrice(price)
+                .build();
     }
 }

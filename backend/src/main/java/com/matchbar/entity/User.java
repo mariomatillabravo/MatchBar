@@ -1,15 +1,18 @@
 package com.matchbar.entity;
 
+import java.time.Instant;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.time.Instant;
-
 @Document(collection = "users")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class User {
 
     @Id
@@ -27,5 +30,9 @@ public class User {
     @CreatedDate
     private Instant createdAt;
 
-    public enum Role { USER, BAR, ADMIN }
+    public enum Role {
+        USER,
+        BAR,
+        ADMIN
+    }
 }

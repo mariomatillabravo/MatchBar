@@ -38,13 +38,13 @@ import com.matchbar.app.ui.common.LoadingBox
 import com.matchbar.app.ui.common.brandGradient
 import com.matchbar.app.util.formatKickoff
 import com.matchbar.app.util.userMessage
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 data class BarMatchesUiState(
     val competitions: List<Competition> = emptyList(),
@@ -61,7 +61,9 @@ class BarMatchesViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(BarMatchesUiState())
     val state: StateFlow<BarMatchesUiState> = _state.asStateFlow()
 
-    init { load() }
+    init {
+        load()
+    }
 
     fun load() = viewModelScope.launch {
         _state.update { it.copy(loading = true, error = null) }
@@ -72,8 +74,12 @@ class BarMatchesViewModel(private val api: MatchBarApi) : ViewModel() {
             Triple(comps, scheduled, matches)
         }.onSuccess { (comps, scheduled, matches) ->
             _state.update {
-                it.copy(loading = false, competitions = comps,
-                    scheduledIds = scheduled, matches = matches)
+                it.copy(
+                    loading = false,
+                    competitions = comps,
+                    scheduledIds = scheduled,
+                    matches = matches
+                )
             }
         }.onFailure { e ->
             _state.update { it.copy(loading = false, error = e.userMessage()) }
@@ -94,9 +100,11 @@ class BarMatchesViewModel(private val api: MatchBarApi) : ViewModel() {
         runCatching { api.scheduleMatch(matchId) }
             .onSuccess {
                 _state.update {
-                    it.copy(busyMatchId = null,
+                    it.copy(
+                        busyMatchId = null,
                         scheduledIds = it.scheduledIds + matchId,
-                        info = "Partido añadido a tu bar")
+                        info = "Partido añadido a tu bar"
+                    )
                 }
             }
             .onFailure { e -> _state.update { it.copy(busyMatchId = null, error = e.userMessage()) } }
@@ -107,9 +115,11 @@ class BarMatchesViewModel(private val api: MatchBarApi) : ViewModel() {
         runCatching { api.cancelSchedule(matchId) }
             .onSuccess {
                 _state.update {
-                    it.copy(busyMatchId = null,
+                    it.copy(
+                        busyMatchId = null,
                         scheduledIds = it.scheduledIds - matchId,
-                        info = "Partido eliminado de tu bar")
+                        info = "Partido eliminado de tu bar"
+                    )
                 }
             }
             .onFailure { e -> _state.update { it.copy(busyMatchId = null, error = e.userMessage()) } }
@@ -132,17 +142,20 @@ class BarMatchesViewModel(private val api: MatchBarApi) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BarMatchesScreen(
-    vmFactory: androidx.lifecycle.ViewModelProvider.Factory,
-    onOpenSettings: () -> Unit
-) {
+fun BarMatchesScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenSettings: () -> Unit) {
     val vm: BarMatchesViewModel = viewModel(factory = vmFactory)
     val state by vm.state.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
 
     LaunchedEffect(state.info, state.error) {
-        state.info?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
-        state.error?.let { snackbarHost.showSnackbar(it); vm.clearMessages() }
+        state.info?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
+        state.error?.let {
+            snackbarHost.showSnackbar(it)
+            vm.clearMessages()
+        }
     }
 
     Scaffold(
@@ -184,10 +197,13 @@ fun BarMatchesScreen(
 
             when {
                 state.loading -> LoadingBox(message = "Cargando partidos…")
+
                 state.error != null && state.matches.isEmpty() ->
                     ErrorBox(state.error!!, onRetry = vm::load)
+
                 state.matches.isEmpty() ->
                     EmptyBox("No hay partidos en los próximos 15 días")
+
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
@@ -211,13 +227,7 @@ fun BarMatchesScreen(
 }
 
 @Composable
-private fun BarMatchCard(
-    match: Match,
-    added: Boolean,
-    busy: Boolean,
-    onAdd: () -> Unit,
-    onRemove: () -> Unit
-) {
+private fun BarMatchCard(match: Match, added: Boolean, busy: Boolean, onAdd: () -> Unit, onRemove: () -> Unit) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -235,18 +245,28 @@ private fun BarMatchCard(
                             content = MaterialTheme.colorScheme.onTertiaryContainer
                         )
                         Spacer(Modifier.weight(1f))
-                        Icon(Icons.Filled.Schedule, null, modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(
+                            Icons.Filled.Schedule,
+                            null,
+                            modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Spacer(Modifier.width(4.dp))
-                        Text(formatKickoff(match.kickoffAt),
+                        Text(
+                            formatKickoff(match.kickoffAt),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(match.homeTeamName, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
-                            modifier = Modifier.weight(1f))
+                        Text(
+                            match.homeTeamName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.weight(1f)
+                        )
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 12.dp)
@@ -255,22 +275,37 @@ private fun BarMatchCard(
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("VS", style = MaterialTheme.typography.labelMedium,
+                            Text(
+                                "VS",
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer)
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
-                        Text(match.awayTeamName, style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(
+                            match.awayTeamName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                     AnimatedVisibility(visible = added, enter = fadeIn(), exit = fadeOut()) {
-                        Row(modifier = Modifier.padding(top = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Check, null, modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.primary)
+                        Row(
+                            modifier = Modifier.padding(top = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.Check,
+                                null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
                             Spacer(Modifier.width(4.dp))
-                            Text("Lo retransmites en tu bar",
+                            Text(
+                                "Lo retransmites en tu bar",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary)
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }
@@ -288,8 +323,11 @@ private fun BarMatchCard(
                     modifier = Modifier.weight(1f).padding(end = 4.dp)
                 ) {
                     if (busy && !added) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onSecondary)
+                        CircularProgressIndicator(
+                            Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onSecondary
+                        )
                     } else {
                         Icon(Icons.Filled.Add, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -306,8 +344,11 @@ private fun BarMatchCard(
                     modifier = Modifier.weight(1f).padding(start = 4.dp)
                 ) {
                     if (busy && added) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onError)
+                        CircularProgressIndicator(
+                            Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onError
+                        )
                     } else {
                         Icon(Icons.Filled.Delete, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
