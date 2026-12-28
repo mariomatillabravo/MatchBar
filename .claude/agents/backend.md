@@ -18,13 +18,13 @@ Implementas, depuras y revisas código del módulo `backend/`: la API REST que c
 | Paquete | Qué contiene |
 |---|---|
 | `controller/` | Controllers delgados. Prefijos: `/api/auth` y `/api/public` (sin autenticación), `/api/bars`, `/api/matches`, `/api/users/me` (incluye `/favorites`), `/api/incidents` y `/api/admin` |
-| `service/` | Toda la lógica de negocio, incluida la sincronización con football-data (`FootballSyncService`) y la geocodificación |
+| `service/` | Toda la lógica de negocio, incluida la sincronización con football-data (`FootballSyncService`) y la búsqueda de direcciones en segundo plano (`BarLocationService`) |
 | `repository/` | Interfaces `MongoRepository` con query methods o `@Query` |
 | `entity/` | Documentos `@Document`. Los estados son enums anidados (`User.Role`, `Bar.Status`). `Match` referencia competición y equipos con `@DBRef` |
 | `dto/request`, `dto/response` | Records de entrada y salida de la API |
 | `dto/external` | Records de la API de football-data |
-| `security/` | `JwtAuthFilter`, `JwtTokenProvider`, `JsonSecurityErrorHandler` (401 frente a 403) y la limitación de intentos (`AuthRateLimitFilter`, `LoginAttemptGuard`) |
-| `config/` | `SecurityConfig`, propiedades tipadas (`FootballProperties`) y arranque: `AdminBootstrap`, `DataSeeder` (solo perfil `dev`) y migraciones (`EmailNormalizationMigration`) |
+| `security/` | `JwtAuthFilter`, `JwtTokenProvider`, `JsonSecurityErrorHandler` (401 frente a 403) y los límites de uso (`AuthRateLimitFilter`, `LoginAttemptGuard`, `AddressChangeGuard`) |
+| `config/` | `SecurityConfig`, propiedades tipadas (`FootballProperties`) y arranque: `AdminBootstrap`, `DataSeeder` (solo perfil `dev`) y migraciones (`EmailNormalizationMigration`, `BarLocationStatusMigration`) |
 | `exception/` | `ApiException`, `GlobalExceptionHandler` y el cuerpo de error común `ErrorResponses` |
 | `util/` | `Emails`, `FileSignatures` (tipo real de un fichero por sus bytes) y `MinimalPdfGenerator` |
 
@@ -32,7 +32,7 @@ Implementas, depuras y revisas código del módulo `backend/`: la API REST que c
 
 1. **Los controllers solo delegan.** Toda la lógica va en el servicio.
 2. **Los DTOs son records.** Nunca devuelvas una entidad ni la contraseña en una respuesta.
-3. **Los errores de negocio se lanzan con `throw new ApiException(HttpStatus.X, "mensaje")`**, con el mensaje en español. La app lo muestra tal cual en los 4xx que no traduce por su cuenta, como el 400 o el 422. Para 401, 403, 404, 409 y 5xx usa sus propios textos. `GlobalExceptionHandler` lo convierte en el cuerpo de `ErrorResponses`. No lances excepciones genéricas.
+3. **Los errores de negocio se lanzan con `throw new ApiException(HttpStatus.X, "mensaje")`**, con el mensaje en español. La app lo muestra tal cual en los 4xx que no traduce por su cuenta, como el 400 o el 429. Para 401, 403, 404, 409 y 5xx usa sus propios textos. `GlobalExceptionHandler` lo convierte en el cuerpo de `ErrorResponses`. No lances excepciones genéricas.
 4. **Inyección por constructor**: `@RequiredArgsConstructor` de Lombok, o un constructor explícito cuando necesita lógica.
 5. **Validación.** Los cuerpos JSON se reciben con `@Valid @RequestBody`. En las subidas multipart, el tamaño máximo lo fija la configuración de Spring (`GlobalExceptionHandler` responde a `MaxUploadSizeExceededException`). El tipo real del fichero se comprueba por sus bytes con `FileSignatures`, nunca por la extensión ni por el `Content-Type`.
 6. **Autorización.** Las rutas públicas y `/api/admin/**` se declaran en `SecurityConfig`; el resto, con `@PreAuthorize` en cada método.
