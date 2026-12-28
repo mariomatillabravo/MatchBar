@@ -41,6 +41,8 @@ import com.matchbar.app.ui.common.Appear
 import com.matchbar.app.ui.common.GradientButton
 import com.matchbar.app.util.absoluteUrl
 import com.matchbar.app.util.userMessage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -62,9 +64,14 @@ data class MyBarUiState(
     val info: String? = null
 )
 
+/** Cada cuánto se pregunta si la dirección ya está en el mapa, y cuántas veces antes de dejarlo. */
+private const val LOCATION_CHECK_MS = 3_000L
+private const val LOCATION_CHECKS = 10
+
 class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
     private val _state = MutableStateFlow(MyBarUiState())
     val state: StateFlow<MyBarUiState> = _state.asStateFlow()
+    private var locationWatch: Job? = null
 
     init {
         load()
@@ -75,6 +82,7 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
         runCatching { api.myBar() }
             .onSuccess { bar ->
                 _state.update { it.copy(loading = false, bar = bar, licenseFilename = bar.licenseDocFilename) }
+                watchLocation()
             }
             .onFailure { e ->
                 if (e is retrofit2.HttpException && e.code() == 404) {
@@ -96,8 +104,35 @@ class MyBarViewModel(private val api: MatchBarApi) : ViewModel() {
                         info = "Cambios guardados. Estado: ${it.status}"
                     )
                 }
+                watchLocation()
             }
             .onFailure { e -> _state.update { it.copy(saving = false, error = e.userMessage()) } }
+    }
+
+    /**
+     * El servidor busca la dirección después de guardar: durante medio minuto se le
+     * pregunta por el resultado, para que el dueño vea enseguida si debe corregirla.
+     */
+    private fun watchLocation() {
+        locationWatch?.cancel()
+        locationWatch = viewModelScope.launch {
+            repeat(LOCATION_CHECKS) {
+                if (_state.value.bar?.locationStatus != "PENDING") return@launch
+                delay(LOCATION_CHECK_MS)
+                runCatching { api.myBar() }.onSuccess { fresh ->
+                    // Solo la ubicación: el resto ha podido cambiar en la app mientras tanto.
+                    _state.update {
+                        it.copy(
+                            bar = it.bar?.copy(
+                                latitude = fresh.latitude,
+                                longitude = fresh.longitude,
+                                locationStatus = fresh.locationStatus
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 
     fun uploadLicense(context: Context, uri: Uri) = viewModelScope.launch {
@@ -202,7 +237,9 @@ fun MyBarScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenS
     var address by remember { mutableStateOf("") }
     var ownerPhone by remember { mutableStateOf("") }
 
-    LaunchedEffect(state.bar) {
+    // Solo cuando cambian los datos guardados: si no, al situarse el bar o al
+    // subir una foto se perdería lo que el dueño esté escribiendo.
+    LaunchedEffect(state.bar?.name, state.bar?.description, state.bar?.address, state.bar?.ownerPhone) {
         state.bar?.let {
             name = it.name
             description = it.description.orEmpty()
@@ -284,9 +321,8 @@ fun MyBarScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenS
                             { address = it },
                             label = { Text("Dirección") },
                             placeholder = { Text("Ej: Calle Bravo Murillo 34, Madrid") },
-                            supportingText = {
-                                Text("Indica calle, número y ciudad. Ubicaremos tu bar automáticamente.")
-                            },
+                            supportingText = { Text(addressHint(state.bar, address)) },
+                            isError = isAddressNotFound(state.bar, address),
                             shape = MaterialTheme.shapes.medium,
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
@@ -503,6 +539,23 @@ fun MyBarScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, onOpenS
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** True si la dirección escrita es la guardada y no se encuentra en el mapa. */
+internal fun isAddressNotFound(bar: Bar?, typed: String): Boolean =
+    bar?.locationStatus == "NOT_FOUND" && typed.trim() == bar.address
+
+/** Qué pasa con la dirección guardada o, mientras se escribe otra, cómo escribirla. */
+internal fun addressHint(bar: Bar?, typed: String): String = when {
+    bar == null || typed.trim() != bar.address ->
+        "Indica calle, número y ciudad. Ubicaremos tu bar automáticamente."
+
+    bar.locationStatus == "PENDING" -> "Estamos buscando esta dirección en el mapa…"
+
+    bar.locationStatus == "NOT_FOUND" ->
+        "No encontramos esta dirección. Revisa la calle, el número y la ciudad."
+
+    else -> "Tu bar está situado en el mapa."
 }
 
 @Composable

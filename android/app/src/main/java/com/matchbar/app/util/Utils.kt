@@ -46,7 +46,7 @@ fun Throwable.userMessage(): String = when (this) {
 
         in 500..599 -> "Error del servidor. Inténtalo más tarde."
 
-        // Otros 4xx (p. ej. 422 al no localizar una dirección): mostramos el
+        // Otros 4xx (p. ej. 429 al cambiar mucho de dirección): mostramos el
         // mensaje que envía el backend, que ya es legible para el usuario.
         else -> parseServerMessage() ?: (message ?: "Error HTTP ${code()}")
     }
