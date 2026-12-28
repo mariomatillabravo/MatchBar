@@ -7,19 +7,21 @@ import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServiceUnavailable;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.matchbar.TestClock;
-import com.matchbar.exception.ApiException;
 import com.matchbar.util.MinIntervalThrottle;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 class GeocodingServiceTest {
@@ -42,30 +44,53 @@ class GeocodingServiceTest {
             }));
 
     @Test
-    void seIdentificaAnteNominatimYDevuelveLasCoordenadas() {
+    void seIdentificaAnteNominatimYDevuelveLasCoordenadas() throws InterruptedException {
         nominatim
                 .expect(requestTo(startsWith(BASE_URL)))
                 .andExpect(header(HttpHeaders.USER_AGENT, USER_AGENT))
                 .andExpect(queryParam("countrycodes", "es"))
                 .andRespond(withSuccess(PUERTA_DEL_SOL, MediaType.APPLICATION_JSON));
 
-        GeocodingService.Coordinates coordinates = service.geocode("Puerta del Sol, Madrid");
+        Optional<GeocodingService.Coordinates> found = service.geocode("Puerta del Sol, Madrid");
 
-        assertEquals(new GeocodingService.Coordinates(40.4168, -3.7038), coordinates);
+        assertEquals(Optional.of(new GeocodingService.Coordinates(40.4168, -3.7038)), found);
         nominatim.verify();
     }
 
     @Test
-    void sinResultadosPideRevisarLaDireccion() {
-        nominatim.expect(requestTo(startsWith(BASE_URL))).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+    void cualquierCaracterDeLaDireccionLlegaTalCualANominatim() throws InterruptedException {
+        nominatim
+                .expect(requestTo(startsWith(BASE_URL + "?q=Calle%20%7B1%7D%20%26%20limit%3D9%20%2B%20100%25&")))
+                .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
-        ApiException ex = assertThrows(ApiException.class, () -> service.geocode("Calle Inventada 99, Madrid"));
+        service.geocode("Calle {1} & limit=9 + 100%");
 
-        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, ex.getStatus());
+        nominatim.verify();
     }
 
     @Test
-    void nuncaHaceMasDeUnaPeticionPorSegundo() {
+    void unaDireccionDesconocidaNoTieneCoordenadas() throws InterruptedException {
+        nominatim.expect(requestTo(startsWith(BASE_URL))).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+        assertEquals(Optional.empty(), service.geocode("Calle Inventada 99, Madrid"));
+    }
+
+    @Test
+    void unaDireccionSinNadaQueBuscarNoEsUnaAveria() throws InterruptedException {
+        nominatim.expect(requestTo(startsWith(BASE_URL))).andRespond(withBadRequest());
+
+        assertEquals(Optional.empty(), service.geocode("\u00a0"));
+    }
+
+    @Test
+    void siNominatimNoRespondeNoSeConfundeConUnaDireccionDesconocida() {
+        nominatim.expect(requestTo(startsWith(BASE_URL))).andRespond(withServiceUnavailable());
+
+        assertThrows(RestClientException.class, () -> service.geocode("Puerta del Sol, Madrid"));
+    }
+
+    @Test
+    void nuncaHaceMasDeUnaPeticionPorSegundo() throws InterruptedException {
         nominatim
                 .expect(times(2), requestTo(startsWith(BASE_URL)))
                 .andRespond(withSuccess(PUERTA_DEL_SOL, MediaType.APPLICATION_JSON));

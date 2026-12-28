@@ -13,7 +13,7 @@ import com.matchbar.repository.BroadcastRepository;
 import com.matchbar.repository.FavoriteRepository;
 import com.matchbar.repository.ReviewRepository;
 import com.matchbar.repository.UserRepository;
-import java.math.BigDecimal;
+import com.matchbar.security.AddressChangeGuard;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +24,6 @@ import org.springframework.data.geo.Distance;
 import org.springframework.data.geo.Metrics;
 import org.springframework.data.geo.Point;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.geo.GeoJsonPoint;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.NearQuery;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
@@ -41,7 +40,8 @@ public class BarService {
     private final ReviewRepository reviewRepository;
     private final BroadcastRepository broadcastRepository;
     private final MongoTemplate mongoTemplate;
-    private final GeocodingService geocodingService;
+    private final BarLocationService barLocationService;
+    private final AddressChangeGuard addressChangeGuard;
     private final ImageService imageService;
     private final LicenseDocService licenseDocService;
     private final FavoriteRepository favoriteRepository;
@@ -69,14 +69,13 @@ public class BarService {
         bar.setName(req.name());
         bar.setDescription(req.description());
 
-        // El dueño solo escribe la dirección; aquí la geocodificamos a lat/lng.
-        // Solo llamamos a Nominatim si la dirección es nueva o ha cambiado, para
-        // evitar peticiones innecesarias al guardar otros campos.
-        boolean needsGeocoding = bar.getLocation() == null || addressChanged;
-        bar.setAddress(req.address());
-        if (needsGeocoding) {
-            applyGeocodedLocation(bar, req.address());
+        // El dueño solo escribe la dirección: su punto en el mapa se busca aparte.
+        if (addressChanged) {
+            // Crear la ficha no cuenta como cambio: solo pasa una vez por cuenta.
+            if (bar.getId() != null) addressChangeGuard.onAddressChange(userId);
+            barLocationService.requestLocation(bar);
         }
+        bar.setAddress(req.address());
 
         if (req.ownerPhone() != null) bar.setOwnerPhone(req.ownerPhone());
         bar = barRepository.save(bar);
@@ -88,14 +87,6 @@ public class BarService {
         String a = current == null ? "" : current.trim();
         String b = updated == null ? "" : updated.trim();
         return a.equalsIgnoreCase(b);
-    }
-
-    /** Resuelve la dirección a coordenadas y las vuelca en la entidad (lat, lng y punto geoespacial). */
-    private void applyGeocodedLocation(Bar bar, String address) {
-        GeocodingService.Coordinates coords = geocodingService.geocode(address);
-        bar.setLatitude(BigDecimal.valueOf(coords.latitude()));
-        bar.setLongitude(BigDecimal.valueOf(coords.longitude()));
-        bar.setLocation(new GeoJsonPoint(coords.longitude(), coords.latitude()));
     }
 
     /**
@@ -203,6 +194,9 @@ public class BarService {
                             b.getName(),
                             b.getDescription(),
                             b.getAddress(),
+                            b.getLatitude(),
+                            b.getLongitude(),
+                            b.getLocationStatus(),
                             owner != null ? owner.getName() : null,
                             owner != null ? owner.getEmail() : null,
                             b.getOwnerPhone(),
@@ -220,14 +214,11 @@ public class BarService {
         Bar bar = barRepository
                 .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
-        if (bar.getPhotoFileIds() == null) bar.setPhotoFileIds(new java.util.ArrayList<>());
-        if (bar.getPhotoFileIds().size() >= MAX_PHOTOS) {
+        if (bar.getPhotoFileIds() != null && bar.getPhotoFileIds().size() >= MAX_PHOTOS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Máximo " + MAX_PHOTOS + " fotos por bar");
         }
-        String fileId = imageService.store(file);
-        bar.getPhotoFileIds().add(fileId);
-        bar = barRepository.save(bar);
-        return BarResponse.from(bar, null, computeAverage(bar.getId()));
+        barRepository.addPhoto(bar.getId(), imageService.store(file));
+        return getMine(userId);
     }
 
     public BarResponse removePhoto(String userId, String fileId) {
@@ -247,13 +238,11 @@ public class BarService {
         Bar bar = barRepository
                 .findByUserId(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Aún no has creado tu ficha de bar"));
-        if (bar.getMenuFileIds() == null) bar.setMenuFileIds(new java.util.ArrayList<>());
-        if (bar.getMenuFileIds().size() >= MAX_MENU_PHOTOS) {
+        if (bar.getMenuFileIds() != null && bar.getMenuFileIds().size() >= MAX_MENU_PHOTOS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Máximo " + MAX_MENU_PHOTOS + " fotos en la carta");
         }
-        bar.getMenuFileIds().add(imageService.store(file));
-        bar = barRepository.save(bar);
-        return BarResponse.from(bar, null, computeAverage(bar.getId()));
+        barRepository.addMenuPhoto(bar.getId(), imageService.store(file));
+        return getMine(userId);
     }
 
     public BarResponse removeMenuPhoto(String userId, String fileId) {
@@ -275,9 +264,7 @@ public class BarService {
             licenseDocService.delete(bar.getLicenseDocFileId());
         }
         String fileId = licenseDocService.store(file);
-        bar.setLicenseDocFileId(fileId);
-        bar.setLicenseDocFilename(file.getOriginalFilename());
-        barRepository.save(bar);
+        barRepository.updateLicense(bar.getId(), fileId, file.getOriginalFilename());
         return file.getOriginalFilename();
     }
 
@@ -310,17 +297,12 @@ public class BarService {
         bar.setName(req.name());
         bar.setDescription(req.description());
 
-        // El admin tampoco teclea coordenadas: solo edita la dirección y la
-        // re-geocodificamos si ha cambiado (o si el bar aún no tenía ubicación).
-        boolean needsGeocoding = bar.getLocation() == null
-                || !req.address()
-                        .trim()
-                        .equalsIgnoreCase(
-                                bar.getAddress() == null ? "" : bar.getAddress().trim());
-        bar.setAddress(req.address());
-        if (needsGeocoding) {
-            applyGeocodedLocation(bar, req.address());
+        // El admin tampoco teclea coordenadas. El bar sigue en el mapa, en el punto
+        // anterior, hasta que se encuentra el de la dirección nueva.
+        if (!sameText(bar.getAddress(), req.address())) {
+            barLocationService.requestLocation(bar);
         }
+        bar.setAddress(req.address());
 
         bar.setOwnerPhone(req.ownerPhone());
         bar = barRepository.save(bar);
@@ -411,6 +393,7 @@ public class BarService {
                 b.getAddress(),
                 b.getLatitude(),
                 b.getLongitude(),
+                b.getLocationStatus(),
                 b.getOwnerPhone(),
                 photos,
                 menus,
@@ -427,6 +410,11 @@ public class BarService {
         Bar bar = barRepository
                 .findById(barId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Bar no encontrado"));
+        // Un bar aprobado sale en el mapa: antes tiene que estar en el punto de su dirección.
+        if (status == Bar.Status.APPROVED && bar.getLocationStatus() != Bar.LocationStatus.FOUND) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT, "No se puede aprobar: la dirección de este bar no está situada en el mapa");
+        }
         bar.setStatus(status);
         return BarResponse.from(barRepository.save(bar), null, computeAverage(bar.getId()));
     }

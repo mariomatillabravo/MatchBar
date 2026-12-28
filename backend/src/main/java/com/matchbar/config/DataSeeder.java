@@ -133,6 +133,7 @@ public class DataSeeder implements ApplicationRunner {
                 .latitude(new BigDecimal("40.4500"))
                 .longitude(new BigDecimal("-3.7038"))
                 .location(new org.springframework.data.mongodb.core.geo.GeoJsonPoint(-3.7038, 40.4500))
+                .locationStatus(Bar.LocationStatus.FOUND)
                 .status(Bar.Status.APPROVED)
                 .build());
 
@@ -145,6 +146,7 @@ public class DataSeeder implements ApplicationRunner {
                 .latitude(new BigDecimal("40.4220"))
                 .longitude(new BigDecimal("-3.6786"))
                 .location(new org.springframework.data.mongodb.core.geo.GeoJsonPoint(-3.6786, 40.4220))
+                .locationStatus(Bar.LocationStatus.FOUND)
                 .status(Bar.Status.APPROVED)
                 .build());
 
@@ -199,6 +201,7 @@ public class DataSeeder implements ApplicationRunner {
                 .latitude(new BigDecimal("40.4260"))
                 .longitude(new BigDecimal("-3.6880"))
                 .location(new org.springframework.data.mongodb.core.geo.GeoJsonPoint(-3.6880, 40.4260))
+                .locationStatus(Bar.LocationStatus.FOUND)
                 .status(Bar.Status.REJECTED)
                 .build());
 
@@ -211,6 +214,7 @@ public class DataSeeder implements ApplicationRunner {
                 .latitude(new BigDecimal("40.4370"))
                 .longitude(new BigDecimal("-3.6760"))
                 .location(new org.springframework.data.mongodb.core.geo.GeoJsonPoint(-3.6760, 40.4370))
+                .locationStatus(Bar.LocationStatus.FOUND)
                 .status(Bar.Status.REJECTED)
                 .build());
 
@@ -464,6 +468,7 @@ public class DataSeeder implements ApplicationRunner {
                         lng.doubleValue(), lat.doubleValue()))
                 .licenseDocFileId(fileId)
                 .licenseDocFilename(filename)
+                .locationStatus(Bar.LocationStatus.FOUND)
                 .status(Bar.Status.PENDING)
                 .build());
     }
