@@ -35,8 +35,11 @@ data class Bar(
     val name: String,
     val description: String? = null,
     val address: String,
-    val latitude: Double,
-    val longitude: Double,
+    /** Sin coordenadas mientras el servidor busca la dirección en el mapa: ver [locationStatus]. */
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    /** PENDING (buscando la dirección), FOUND o NOT_FOUND (hay que corregirla). */
+    val locationStatus: String? = null,
     val ownerPhone: String? = null,
     val licenseDocFilename: String? = null,
     val photoUrls: List<String> = emptyList(),

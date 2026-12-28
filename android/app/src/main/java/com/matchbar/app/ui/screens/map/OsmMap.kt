@@ -7,10 +7,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.matchbar.app.data.model.Bar
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+
+/** El punto del bar en el mapa, o null si su dirección aún no está situada. */
+fun Bar.geoPoint(): GeoPoint? = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null
 
 /**
  * Crea un [MapView] de osmdroid (OpenStreetMap, sin API key) y lo ata al ciclo

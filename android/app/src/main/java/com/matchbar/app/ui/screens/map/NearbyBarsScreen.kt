@@ -91,8 +91,9 @@ fun NearbyBarsScreen(
                                 }
                                 map.overlays.clear()
                                 state.bars.forEach { bar ->
+                                    val point = bar.geoPoint() ?: return@forEach
                                     val marker = Marker(map).apply {
-                                        position = GeoPoint(bar.latitude, bar.longitude)
+                                        position = point
                                         title = bar.name
                                         snippet = bar.address
                                         icon = markerIcon
@@ -158,11 +159,9 @@ fun NearbyBarsScreen(
                                         // Tocar un bar de la lista centra el mapa en él con un
                                         // leve zoom, sin abrir la ficha.
                                         selectedBarId = bar.id
-                                        mapView.controller.animateTo(
-                                            GeoPoint(bar.latitude, bar.longitude),
-                                            FOCUS_ZOOM,
-                                            FOCUS_ANIM_MS
-                                        )
+                                        bar.geoPoint()?.let {
+                                            mapView.controller.animateTo(it, FOCUS_ZOOM, FOCUS_ANIM_MS)
+                                        }
                                     }
                                 }
                             }

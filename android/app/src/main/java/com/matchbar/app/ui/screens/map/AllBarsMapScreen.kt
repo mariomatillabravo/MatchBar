@@ -62,8 +62,9 @@ fun AllBarsMapScreen(vmFactory: androidx.lifecycle.ViewModelProvider.Factory, on
                             }
                             map.overlays.clear()
                             state.bars.forEach { bar ->
+                                val point = bar.geoPoint() ?: return@forEach
                                 val marker = Marker(map).apply {
-                                    position = GeoPoint(bar.latitude, bar.longitude)
+                                    position = point
                                     title = bar.name
                                     snippet = bar.address
                                     icon = markerIcon

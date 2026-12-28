@@ -81,6 +81,7 @@ Controller → Service → Repository → MongoDB
 - **Security**: `JwtAuthFilter` validates tokens before each request; `SecurityConfig` defines public vs. protected routes and CORS.
 - **Roles**: `USER`, `BAR`, `ADMIN`. Endpoints are protected with `@PreAuthorize` or security matchers.
 - **Geospatial**: Bars have a `GeoJsonPoint` location field with a 2D sphere index. `BarService` uses `NearQuery` for proximity searches.
+- **Geocoding**: owners only type an address. The bar is saved with `locationStatus: PENDING` and `BarLocationService` geocodes it in the background, one bar at a time (Nominatim allows 1 request/s for the whole app). Never call `GeocodingService` from a request thread. Only `FOUND` bars can be approved.
 - **Seeding**: `DataSeeder.java` (`@Profile("dev")` only) pre-populates MongoDB with test users, bars, matches, competitions, and teams on startup. Outside `dev`, `AdminBootstrap.java` creates the first ADMIN from `MATCHBAR_ADMIN_EMAIL`/`MATCHBAR_ADMIN_PASSWORD`.
 - **Errors**: `GlobalExceptionHandler` maps exceptions to 4xx with the shared `ErrorResponses` JSON body; `JsonSecurityErrorHandler` returns 401 (missing/expired token) vs 403 (wrong role). Throw `ApiException` for business errors.
 - **Spring Boot 4 conventions**: JSON is Jackson 3 (`tools.jackson.databind.*`; annotations stay in `com.fasterxml.jackson.annotation`). Tests use `@MockitoBean` (not `@MockBean`) and `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`. Mongo connection is `spring.mongodb.uri` (not `spring.data.mongodb.uri`). `ConfigurationPropertiesTest` fails if any key in `application*.yml` was retired by Spring — run it after every Spring Boot upgrade.
@@ -110,7 +111,7 @@ Android calls the backend using these main endpoint groups:
 - `GET /api/bars/nearby?lat=&lng=` — geospatial query
 - `GET /api/bars/{id}`, `POST /api/bars/{id}/reviews`
 - `GET/POST /api/users/me/favorites`
-- `GET /api/bars/me` — bar owner's own bar data
+- `GET /api/bars/me` — bar owner's own bar data; `latitude`/`longitude` are null until `locationStatus` is `FOUND` for the first time
 
 ## Navigation Routes (Android)
 

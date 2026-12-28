@@ -7,6 +7,13 @@ spring:
       # Necesario para que se creen los índices declarados con anotaciones
       # (en especial el 2dsphere de Bar.location, sin el cual $geoNear falla).
       auto-index-creation: true
+  task:
+    scheduling:
+      pool:
+        # Un hilo por tarea periódica. Con el único que hay por defecto, los bares
+        # nuevos no se situarían en el mapa mientras se sincronizan los partidos,
+        # que son más de un minuto de esperas.
+        size: 2
   web:
     error:
       # Los mensajes de error de la API los genera GlobalExceptionHandler; aquí
@@ -35,12 +42,14 @@ matchbar:
     secret: ${JWT_SECRET:}
     expiration-ms: 3600000  # 1 hora
 
-  # Protección del login/registro (AuthRateLimitFilter, LoginAttemptGuard).
+  # Protección del login/registro (AuthRateLimitFilter, LoginAttemptGuard) y de
+  # la búsqueda de direcciones (AddressChangeGuard).
   rate-limit:
     login-per-minute: 30            # por IP
     register-per-hour: 20           # por IP
     login-failures-per-account: 5   # fallos seguidos antes de bloquear la cuenta...
     login-lockout-minutes: 15       # ...durante este tiempo
+    address-changes-per-day: 5      # por dueño de bar
 
   cors:
     # Orígenes web autorizados a llamar a la API desde otro dominio, separados

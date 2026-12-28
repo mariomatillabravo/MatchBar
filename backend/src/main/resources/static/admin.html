@@ -46,6 +46,7 @@
            font-family: var(--font); font-size: .875rem; font-weight: 600; line-height: 1;
            transition: background .18s ease, box-shadow .18s ease, transform .04s ease, color .18s ease; }
   button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
   button:focus-visible { outline: none; box-shadow: var(--ring); }
   .btn-primary { background: var(--primary-600); color: #fff; box-shadow: var(--shadow-sm); }
   .btn-primary:hover { background: var(--primary-700); }
@@ -715,7 +716,6 @@ function switchTab(tab) {
   if (tab === 'users')    closeUserDetail();
   if (!tabLoaded[tab]) {
     tabLoaded[tab] = true;
-    if (tab === 'all-bars') loadAllBars();
     if (tab === 'users') loadUsers();
   }
 }
@@ -730,7 +730,11 @@ async function api(path, options = {}) {
     }
   });
   if (res.status === 401) { logout(); throw new Error('Sesión expirada'); }
-  if (!res.ok) throw new Error(`Error ${res.status}`);
+  if (!res.ok) {
+    const error = new Error(`Error ${res.status}`);
+    error.apiMessage = (await res.json().catch(() => null))?.message;
+    throw error;
+  }
   if (res.status === 204) return null;
   return res.json();
 }
@@ -770,7 +774,8 @@ async function loadPending() {
         <tr class="clickable" onclick="openPendingDetail('${escapeHtml(b.id)}')">
           <td style="font-size:0.75rem;color:var(--muted)">${escapeHtml(b.id)}</td>
           <td><strong>${escapeHtml(b.name)}</strong></td>
-          <td>${escapeHtml(b.address)}</td>
+          <td>${escapeHtml(b.address)}${isLocated(b) ? '' : `<br>
+              <span style="color:var(--muted);font-size:0.8rem">Sin situar en el mapa</span>`}</td>
           <td>${escapeHtml(b.ownerName || '—')}<br>
               <span style="color:var(--muted);font-size:0.8rem">${escapeHtml(b.ownerEmail || '')}</span></td>
           <td>${phoneCell}</td>
@@ -781,6 +786,22 @@ async function loadPending() {
     console.error(e);
     showToast('Error al cargar las solicitudes', 'error');
   }
+}
+
+function isLocated(bar) {
+  return bar.locationStatus === 'FOUND';
+}
+
+/* Dónde está el bar en el mapa, para comprobar que es el sitio de su dirección. */
+function locationHtml(bar) {
+  const mapLink = text => bar.latitude == null ? '' :
+    `<a href="https://www.openstreetmap.org/?mlat=${bar.latitude}&mlon=${bar.longitude}#map=18/${bar.latitude}/${bar.longitude}"
+        target="_blank" rel="noopener" style="color:var(--primary-light)">${text}</a>`;
+  if (isLocated(bar)) return `${mapLink('Ver en el mapa')} y comprobar que es el sitio`;
+  const reason = bar.locationStatus === 'NOT_FOUND'
+    ? 'No se encuentra la dirección: hay que corregirla.'
+    : 'Buscando la dirección. Vuelve a la lista para actualizar.';
+  return `${reason} ${mapLink('Ver el punto anterior')}`;
 }
 
 function openPendingDetail(id) {
@@ -804,6 +825,9 @@ function openPendingDetail(id) {
     <span class="detail-label">Dirección</span>
     <span class="detail-value">${escapeHtml(b.address)}</span>
 
+    <span class="detail-label">En el mapa</span>
+    <span class="detail-value">${locationHtml(b)}</span>
+
     <span class="detail-label">Descripción</span>
     <span class="detail-value">${b.description ? escapeHtml(b.description) : '<span class="doc-none">Sin descripción</span>'}</span>
 
@@ -825,16 +849,21 @@ function openPendingDetail(id) {
   renderBarImages('pending-detail-menu', b.menuUrls, 'Este bar no ha subido la carta.',
                   { kind: 'menu', barId: b.id, view: 'pending' });
 
-  document.getElementById('pending-approve-btn').onclick = () => approve(id);
+  const approveBtn = document.getElementById('pending-approve-btn');
+  approveBtn.onclick  = () => approve(id);
+  approveBtn.disabled = !isLocated(b);
+  approveBtn.title    = isLocated(b) ? '' : 'No se puede aceptar hasta que esté situado en el mapa';
   document.getElementById('pending-reject-btn').onclick  = () => reject(id);
 
   document.getElementById('pending-list').classList.add('hidden');
   document.getElementById('pending-detail').classList.remove('hidden');
 }
 
+/* Al volver, la lista se recarga: entretanto se ha podido situar algún bar en el mapa. */
 function closePendingDetail() {
   document.getElementById('pending-detail').classList.add('hidden');
   document.getElementById('pending-list').classList.remove('hidden');
+  loadPending();
 }
 
 async function approve(id) {
@@ -842,10 +871,9 @@ async function approve(id) {
     await api(`/api/admin/bars/${id}/approve`, {method: 'PATCH'});
     showToast('Bar aceptado correctamente', 'success');
     closePendingDetail();
-    loadPending();
   } catch (e) {
     console.error(e);
-    showToast('Error al aceptar el bar', 'error');
+    showToast(e.apiMessage || 'Error al aceptar el bar', 'error');
   }
 }
 
@@ -854,7 +882,6 @@ async function reject(id) {
     await api(`/api/admin/bars/${id}/reject`, {method: 'PATCH'});
     showToast('Eliminada la solicitud', 'error');
     closePendingDetail();
-    loadPending();
   } catch (e) {
     console.error(e);
     showToast('Error al eliminar la solicitud', 'error');
@@ -1186,10 +1213,7 @@ function openBarDetail(id) {
   document.getElementById('bar-edit-name').value = b.name || '';
   document.getElementById('bar-edit-description').value = b.description || '';
   document.getElementById('bar-edit-address').value = b.address || '';
-  document.getElementById('bar-edit-location').textContent =
-    (b.latitude != null && b.longitude != null)
-      ? `${b.latitude}, ${b.longitude} (calculada desde la dirección)`
-      : 'Sin ubicación todavía';
+  document.getElementById('bar-edit-location').innerHTML = locationHtml(b);
   document.getElementById('bar-edit-phone').value = b.ownerPhone || '';
   document.getElementById('bar-edit-owner').innerHTML = b.ownerName
     ? `<strong>${escapeHtml(b.ownerName)}</strong><br><span style="color:var(--muted);font-size:0.85rem">${escapeHtml(b.ownerEmail || '')}</span>`
@@ -1219,6 +1243,7 @@ function openBarDetail(id) {
 function closeBarDetail() {
   document.getElementById('bar-detail').classList.add('hidden');
   document.getElementById('all-bars-list').classList.remove('hidden');
+  loadAllBars();
 }
 
 async function saveBar(id) {
@@ -1241,6 +1266,7 @@ async function saveBar(id) {
     if (idx !== -1) allBarsData[idx] = updated;
     showToast('Cambios guardados', 'success');
     renderAllBars();
+    openBarDetail(id);
   } catch (e) {
     console.error(e);
     showToast('Error al guardar los cambios', 'error');
@@ -1252,8 +1278,6 @@ async function deleteBar(id) {
   try {
     await api(`/api/admin/bars/${id}`, {method: 'DELETE'});
     allBarsData = allBarsData.filter(b => b.id !== id);
-    document.getElementById('stat-allbars-approved').textContent = allBarsData.length;
-    renderAllBars();
     closeBarDetail();
     showToast('Bar eliminado', 'success');
   } catch (e) {

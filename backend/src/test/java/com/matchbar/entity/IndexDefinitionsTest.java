@@ -36,6 +36,11 @@ class IndexDefinitionsTest {
     }
 
     @Test
+    void laColaDeDireccionesPorBuscarSeLeePorOrdenDeLlegada() {
+        assertEquals(false, indexesOf(Bar.class).get("{\"locationStatus\": 1, \"locationRequestedAt\": 1}"));
+    }
+
+    @Test
     void lasReseniasDeUnBarSeLeenDeLaMasRecienteALaMasAntigua() {
         assertEquals(false, indexesOf(Review.class).get("{\"barId\": 1, \"createdAt\": -1}"));
     }

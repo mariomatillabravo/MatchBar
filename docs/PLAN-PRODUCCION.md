@@ -21,12 +21,12 @@ el estado real del plan.
 | 2 | Base de calidad: que la CI vigile estilo, tests y dependencias | 3–6 semanas |
 | 3 | Entorno real: staging, despliegue continuo, observabilidad y copias | 2–4 semanas |
 | 4 | Datos y rendimiento | 1–3 semanas |
-| 5 | API v1 y app, función a función | 5–9 semanas |
+| 5 | API v1 y app, función a función | 5–10 semanas |
 | 6 | Requisitos para publicar en Google Play | 2–5 semanas |
 | 7 | Lanzamiento | 2–3 semanas, más 2 de prueba cerrada |
 | 8 | Escalado y madurez | según métricas |
 
-Orientativo, sumando los tamaños: entre 16 y 33 semanas de trabajo de una persona
+Orientativo, sumando los tamaños: entre 16 y 34 semanas de trabajo de una persona
 hasta la 1.0. Con tres personas repartidas por áreas (ver
 [Forma de trabajo](#forma-de-trabajo)), bastante menos.
 
@@ -92,7 +92,10 @@ actual: todos caben en un PR pequeño y ninguno debe llegar a staging.
   - Borrar las ramas al fusionarlas. El punto 0.2 se quedó fuera de `main` porque su PR se fusionó en una rama que ya se había integrado.
   - Activar secret scanning con push protection y las alertas de Dependabot.
   - Añadir `SECURITY.md` (cómo avisar de un fallo de seguridad) y la licencia que se decida, y quitar `EJECUTAR.MD`, que repite parte del README.
-- [ ] **1.3 Buscar una dirección no puede parar la API** (S). [MinIntervalThrottle](../backend/src/main/java/com/matchbar/util/MinIntervalThrottle.java) (0.8) espera su turno dentro del hilo de la petición y sin tiempo máximo: con muchas altas a la vez, todos los hilos acaban esperando y la API deja de responder. Poner una espera máxima corta (p. ej. 3 segundos), responder 503 con `Retry-After` si no llega el turno y limitar los cambios de dirección por cuenta.
+- [x] **1.3 Buscar una dirección no puede parar la API** (M). [MinIntervalThrottle](../backend/src/main/java/com/matchbar/util/MinIntervalThrottle.java) (0.8) esperaba su turno dentro del hilo de la petición y sin tiempo máximo: unos 200 cambios de dirección a la vez, aunque fueran de una sola cuenta, dejaban la API sin responder a nadie.
+  - El bar se guarda al momento y [BarLocationService](../backend/src/main/java/com/matchbar/service/BarLocationService.java) busca su dirección aparte, de una en una. La cola son los propios bares (`locationStatus`), así que sobrevive a un reinicio, y si el buscador falla se reintenta solo.
+  - El dueño ve en «Mi bar» si su dirección está situada o hay que corregirla. El admin ve el punto en el panel y no puede aprobar un bar sin situar.
+  - Cinco cambios de dirección al día por dueño.
 - [ ] **1.4 Nada de bares sin aprobar** (S). 0.6 ocultó su ficha, pero `ReviewService.listByBar` y `MatchService.upcomingByBar` siguen devolviendo sus reseñas y partidos. Responder 404, igual que la ficha.
 - [ ] **1.5 No borrar un fichero antes de tener el nuevo** (S). `BarService.replaceLicense` borra la licencia antigua antes de validar la nueva: si el fichero no es válido, el bar se queda sin ninguna. Al quitar fotos ocurre algo parecido: se borra el fichero antes de guardar el bar. El orden correcto es validar, guardar y borrar al final.
 - [ ] **1.6 Fotos que no agoten la memoria** (S). [ImageSanitizer](../backend/src/main/java/com/matchbar/service/ImageSanitizer.java) admite 40 megapíxeles y decodifica la imagen entera antes de reducirla: unos 280 MB por foto (calculado, no medido) y sin límite de fotos a la vez. Leer el JPEG ya reducido, limitar cuántas se procesan en paralelo y aplicar a las WEBP, que hoy se sirven sin decodificar, el mismo máximo de tamaño a partir de su cabecera.
@@ -118,7 +121,7 @@ Las herramientas que vigilan van antes que los cambios grandes: los tests de la
 app se escriben antes de reorganizarla, para saber que sigue haciendo lo mismo.
 
 - [ ] **2.1 Dependencias al día** (S). Catálogo `gradle/libs.versions.toml` (hoy cada versión está escrita a mano en `build.gradle.kts`) y Dependabot para Maven, Gradle, GitHub Actions e imágenes Docker, agrupado y semanal. Último parche de Spring Boot 4.1, y pasar a 4.2 antes de que 4.1 se quede sin soporte. CodeQL y la revisión de dependencias en la CI.
-- [ ] **2.2 Tests de integración contra MongoDB real** (M). Testcontainers con `@ServiceConnection`, en clases `*IT` que ejecuta failsafe: `./mvnw test` sigue sin Docker y `./mvnw verify` (la CI) prueba lo que los mocks no pueden: `$geoNear`, los índices únicos y los de 0.7, el `$or` de `existsByImageFileId`, los filtros por `competition.$id` y la migración de emails.
+- [ ] **2.2 Tests de integración contra MongoDB real** (M). Testcontainers con `@ServiceConnection`, en clases `*IT` que ejecuta failsafe: `./mvnw test` sigue sin Docker y `./mvnw verify` (la CI) prueba lo que los mocks no pueden: `$geoNear`, los índices únicos y los de 0.7, el `$or` de `existsByImageFileId`, los filtros por `competition.$id`, la cola de direcciones de 1.3 y las migraciones (emails y ubicación de los bares).
   - Un test que arranque la aplicación entera: hoy ninguno lo hace.
   - El contenedor, con `.withReplicaSet()`: en Testcontainers 2 no es el valor por defecto y sin él no hay transacciones que probar.
   - Actualizar CLAUDE.md, que hoy dice que los tests no necesitan MongoDB.
@@ -165,7 +168,7 @@ van antes que el despliegue automático porque las dos ocurren al arrancar.
 - [ ] **3.2 Migraciones versionadas** (M). Hoy las migraciones son `ApplicationRunner` sueltos ([EmailNormalizationMigration](../backend/src/main/java/com/matchbar/config/EmailNormalizationMigration.java)), que se ejecutan con el servidor ya aceptando conexiones, y los índices se crean con `auto-index-creation`, que Spring Data desactivó por defecto y recomienda sustituir por creación explícita.
   - Un ejecutor propio y pequeño: colección `schema_migrations`, migraciones numeradas como beans, ejecutadas antes de que el servidor acepte peticiones.
   - Un bloqueo con un documento único para que dos instancias no migren a la vez, con caducidad: si el proceso muere a medias, el siguiente arranque puede continuar.
-  - La normalización de emails pasa a ser la migración 1 y los índices se crean desde migraciones.
+  - La normalización de emails pasa a ser la migración 1; el estado de la ubicación de los bares (1.3), la 2; y los índices se crean desde migraciones.
   - Mongock está en retirada y su sucesor, Flamingock, es reciente: con pocas migraciones no compensa la dependencia.
   - Necesita 2.2.
 - [ ] **3.3 Sincronización de partidos fiable** (M).
@@ -194,7 +197,7 @@ Antes que la API v1: si primero se paginan las listas y después cambia la forma
 de los datos, las mismas consultas se escriben dos veces.
 
 - [ ] **4.1 Borrados en cascada atómicos** (M). `BarService.deleteWithDependents` borra en varias operaciones independientes. `MongoTransactionManager` y `@Transactional`, y los ficheros se borran solo después de confirmar la transacción. Atlas ya es un replica set, pero el MongoDB de `docker-compose.yml` no: convertirlo en uno de un solo nodo, que con autenticación necesita además un `keyFile`. Necesita 2.2.
-- [ ] **4.2 Ediciones simultáneas que no se pisen** (S). `setStatus`, `createOrUpdateForUser` y la subida de fotos leen el bar y lo guardan entero: si el admin aprueba mientras el dueño edita, o se suben dos fotos a la vez, uno de los cambios se pierde. Escribir solo los campos que cambian (`$set`, `$push`), y `@Version` con un 409 claro para la edición de la ficha.
+- [ ] **4.2 Ediciones simultáneas que no se pisen** (S). `setStatus`, `createOrUpdateForUser` y el borrado de fotos leen el bar y lo guardan entero: si el admin aprueba mientras el dueño edita, uno de los cambios se pierde. Escribir solo los campos que cambian, como ya hacen las subidas de ficheros desde 1.3, y `@Version` con un 409 claro para la edición de la ficha. Que varias subidas a la vez tampoco superen el máximo de fotos.
 - [ ] **4.3 Valoración media guardada en el bar** (M). `BarService.computeAverage` carga todas las reseñas de cada bar de cada listado: un mapa con 500 bares son 500 consultas. Guardar `ratingSum` y `reviewCount` en `Bar`, actualizados con `$inc` al crear o borrar una reseña, y una migración que los rellene. De paso permite ordenar por valoración. Necesita 3.2 y 4.2: sin ellas, guardar el bar entero pisaría el `$inc`.
 - [ ] **4.4 Partidos sin `@DBRef`** (M). Cada partido carga su competición y sus dos equipos con tres consultas aparte ([Match](../backend/src/main/java/com/matchbar/entity/Match.java)): listar 100 partidos son 300 consultas extra. Como esos datos llegan de la sincronización, guardar dentro del partido una copia de la competición y de los equipos (id y nombre) y migrar los existentes. Los escudos no se copian y se deja de guardar su dirección: la app no los muestra. Necesita 3.2 y 3.3.
 - [ ] **4.5 Almacenamiento de ficheros detrás de una interfaz** (S). `ImageService` y `LicenseDocService` repiten el mismo código sobre GridFS. Una interfaz `FileStorage` (guardar, leer, borrar) con la implementación GridFS actual prepara el paso al almacenamiento de objetos sin tocar los servicios.
@@ -213,14 +216,14 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
 - [ ] **5.1 Versionado de la API** (M). Prefijo `/api/v1` (ahora, cuando aún no hay clientes que romper), cabecera `X-App-Version` en cada petición de la app y un `GET /api/v1/public/app-config` con `minVersionCode`: por debajo de esa versión, la app muestra "Actualiza MatchBar" (o usa las actualizaciones in-app de Play).
   - Guardar en el repo la descripción OpenAPI de la v1 y compararla en la CI: un cambio incompatible hace fallar el PR.
   - Comprobar con un test que los límites de 1.7 siguen activos en las rutas nuevas.
-- [ ] **5.2 Errores con código estable** (M). Pasar a `ProblemDetail` (RFC 9457, nativo en Spring) con un `code` fijo (`BAR_ADDRESS_NOT_FOUND`, `ACCOUNT_LOCKED`...) y el id de petición de 3.7. Hoy la app enseña el texto en español que manda el backend ([Utils.kt](../android/app/src/main/java/com/matchbar/app/util/Utils.kt)); con un código, la app traduce desde `strings.xml` y el backend puede reescribir sus mensajes sin romper nada.
+- [ ] **5.2 Errores con código estable** (M). Pasar a `ProblemDetail` (RFC 9457, nativo en Spring) con un `code` fijo (`BAR_NOT_LOCATED`, `ACCOUNT_LOCKED`...) y el id de petición de 3.7. Hoy la app enseña el texto en español que manda el backend ([Utils.kt](../android/app/src/main/java/com/matchbar/app/util/Utils.kt)); con un código, la app traduce desde `strings.xml` y el backend puede reescribir sus mensajes sin romper nada.
 - [ ] **5.3 Sesión que caduca bien: refresh tokens** (L). El token dura 1 hora y nadie gestiona su caducidad: pasada esa hora, todas las pantallas fallan con "Credenciales inválidas o sesión expirada" y el usuario sigue dentro de la app hasta que encuentra "Cerrar sesión". Pasa también al abrirla al día siguiente.
   - Backend: access token de 15 minutos y refresh token opaco de 256 bits, guardado como hash en `refresh_tokens` con índice TTL, rotado en cada uso y con detección de reutilización (si se reutiliza uno ya rotado, se revoca toda su familia). `POST /auth/refresh` y `POST /auth/logout`.
   - Campos `tokenVersion` y `enabled` en `User`, comprobados en `JwtAuthFilter`: cambiar la contraseña, suspender o borrar una cuenta corta la sesión al momento, sin esperar a que caduque el access token.
   - Android: un `Authenticator` de OkHttp que refresca una sola vez (con mutex) y repite la petición; si no puede, borra la sesión y la navegación vuelve sola al login. El token en memoria en lugar del `runBlocking` de cada petición (`SessionStore.currentTokenBlocking`), y los tokens cifrados con una clave del Android Keystore.
   - Panel admin: el refresh token en una cookie `HttpOnly; Secure; SameSite=Strict` limitada a `/api/v1/auth`, nunca en `localStorage`. Limitada solo a `/refresh` no llegaría al cerrar sesión.
   - Necesita 1.8, 3.2 y 5.1.
-- [ ] **5.4 Alta de un bar en una sola operación** (M). Registrar un bar son varias peticiones seguidas ([AuthViewModel](../android/app/src/main/java/com/matchbar/app/ui/screens/auth/AuthViewModel.kt)): primero se crea la cuenta y después la ficha. Si la dirección no se encuentra (422), la cuenta ya existe y al reintentar sale "Ya existe un usuario con ese email": el dueño queda atascado. `POST /api/v1/auth/register-bar` geocodifica primero y crea cuenta y ficha en una transacción; fotos y licencia se suben después, con reintento. Como permite buscar direcciones sin tener cuenta, lleva límite por IP. Necesita 1.3, 4.1 y 5.1.
+- [ ] **5.4 Alta de un bar en una sola operación** (M). Registrar un bar son varias peticiones seguidas ([AuthViewModel](../android/app/src/main/java/com/matchbar/app/ui/screens/auth/AuthViewModel.kt)): primero se crea la cuenta y después la ficha. Si la segunda falla (se corta la red, por ejemplo), la cuenta ya existe y al reintentar sale "Ya existe un usuario con ese email": el dueño queda atascado. `POST /api/v1/auth/register-bar` crea cuenta y ficha en una transacción, con la dirección pendiente de situar (1.3); fotos y licencia se suben después, con reintento. Lleva el mismo límite por IP que el registro. Necesita 1.3, 4.1 y 5.1.
 - [ ] **5.5 Mapa con MapLibre y OpenFreeMap** 🚩 (M). osmdroid está archivado desde noviembre de 2024, y la app descarga los mapas de los servidores de openstreetmap.org sin la atribución visible que exige su política de uso. Los planes gratuitos de MapTiler y Stadia no sirven para una app publicada.
   - Librería: MapLibre Native dentro de un `AndroidView`, detrás de un composable propio para que las pantallas no dependan de ella. `maplibre-compose` sigue en beta.
   - Mapas: OpenFreeMap, gratis también para uso comercial y sin clave, pero sin garantía de servicio. La dirección del estilo llega en `app-config` (5.1), así que se puede cambiar de proveedor sin publicar una versión nueva.
@@ -259,6 +262,11 @@ para tocar cada pantalla una sola vez: sesión, mapa, listas y reseñas.
   - Las reseñas y las descripciones las escriben desconocidos y pueden llevar instrucciones dirigidas a la IA: entregarlas marcadas como texto de terceros y con longitud máxima.
   - Tests de cada herramienta, una prueba real desde Claude contra staging y una guía corta en el README para conectarlo.
   - Necesita 3.10, 5.1, 5.6, 5.7 y 5.9.
+- [ ] **5.11 El dueño elige su sitio en el mapa** (M). El dueño solo escribe su dirección, y el buscador puede entender otra: «Plaza Mayor 3, Salamanca» cae en Ciudad Rodrigo. Hoy depende de que el admin lo vea al aprobar el bar. Al darse de alta y en «Mi bar», la app sugiere direcciones mientras escribe; él elige una y confirma el punto en el mapa, moviéndolo si hace falta.
+  - Sugerencias de [CartoCiudad](https://www.idee.es/resources/documentos/Cartociudad/CartoCiudad_ServiciosWeb.pdf), el callejero oficial: gratis también para uso comercial, citando la fuente. Nominatim prohíbe usarlo para sugerir. En lugar de Nominatim no sirve: probado el 27/12/2026, a veces devuelve otro sitio sin avisar.
+  - Siempre a través de la API, con límite por cuenta y por IP: así se puede cambiar de proveedor sin publicar otra versión de la app.
+  - Si no hay sugerencias, basta con escribir la dirección y la sitúa la cola de 1.3.
+  - Necesita 1.3, 5.1 y 5.5.
 
 **Hecho cuando:** la app trabaja contra `/api/v1`, la sesión se renueva sola o lleva al login, el mapa usa un proveedor autorizado, ninguna respuesta crece sin límite con los datos y una IA conectada por MCP responde dónde ver un partido.
 
@@ -358,6 +366,7 @@ push con FCM (bar aprobado, un bar favorito emite un partido), etc.
 | MCP: confirmación | La pide MatchBar, no la IA: una para programar y dos para quitar. Sin ella no hay cambio | 27/12/2026 | 8.6 |
 | Licencia del repositorio | Todos los derechos reservados: el código se puede leer, pero no reutilizar | 27/12/2026 | 1.2 |
 | Uso de football-data.org | Se usa también en la app publicada y en el MCP: han contestado que la API es pública y de uso libre. La atribución de 6.4 se mantiene | 27/12/2026 | 3.3, 5.10, 6.4 |
+| Direcciones de los bares | Se buscan aparte, sin que el dueño espere, con un máximo de cinco cambios al día. Más adelante, el dueño elige su sitio en el mapa | 28/12/2026 | 1.3, 5.11 |
 
 ### Pendientes
 

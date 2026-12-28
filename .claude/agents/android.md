@@ -40,7 +40,7 @@ El punto 2.6 del plan lleva cada ViewModel a su fichero, añade repositorios ent
 1. **Estado en el ViewModel** como `StateFlow`, observado con `collectAsStateWithLifecycle()`. Nada de `LiveData`.
 2. **Dependencias por constructor.** El ViewModel recibe `api`, `sessionStore` o el contexto, y se crea en `AppNavigation` con `GenericFactory { MiViewModel(app.api) }`.
 3. **kotlinx.serialization, nunca Gson ni Moshi.** El `Json` tiene `ignoreUnknownKeys = true` y `explicitNulls = false`. Un campo que el backend puede omitir debe ser nullable o tener un valor por defecto.
-4. **Errores al usuario con `Throwable.userMessage()`.** Usa textos fijos para 401, 403, 404, 409, 5xx y los fallos de red. Para el resto de 4xx (por ejemplo, un 422 al no encontrar una dirección) muestra el `message` que manda el backend.
+4. **Errores al usuario con `Throwable.userMessage()`.** Usa textos fijos para 401, 403, 404, 409, 5xx y los fallos de red. Para el resto de 4xx (por ejemplo, un 429 al cambiar demasiado de dirección) muestra el `message` que manda el backend.
 5. **Rutas desde `Routes.kt`**, nunca escritas a mano. La barra inferior solo aparece para el rol `USER`.
 6. **Edge-to-edge.** Una pantalla sin `Scaffold` necesita `systemBarsPadding()`.
 7. **Los composables pintan estado y llaman a lambdas.** La lógica y las llamadas de red van en el ViewModel, dentro de `viewModelScope.launch`.
@@ -53,7 +53,7 @@ El punto 2.6 del plan lleva cada ViewModel a su fichero, añade repositorios ent
 
 ## Tests
 
-Solo hay dos tests, `FormatKickoffTest` y `RoleTest`. La CI ejecuta `testDebugUnitTest`. El punto 2.5 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y MockWebServer.
+Solo hay tests de funciones y modelos (`FormatKickoffTest`, `RoleTest`, `BarTest`, `AddressHintTest`), ninguno de ViewModels ni de pantallas. La CI ejecuta `testDebugUnitTest`. El punto 2.5 del plan añade los de los ViewModels: `kotlinx-coroutines-test`, Turbine y MockWebServer.
 
 ## Cómo añadir una pantalla
 

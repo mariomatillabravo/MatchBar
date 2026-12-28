@@ -13,6 +13,7 @@ public record BarAdminResponse(
         String address,
         BigDecimal latitude,
         BigDecimal longitude,
+        Bar.LocationStatus locationStatus,
         String ownerPhone,
         List<String> photoUrls,
         List<String> menuUrls,
